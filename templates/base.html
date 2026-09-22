@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Burhan StudyLog &middot; PBP 2026{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="{% url 'tracker:show_logs' %}" class="nav-brand">
+                <span class="brand-icon">🦉</span>
+                <span class="brand-text">Burhan<strong>StudyLog</strong></span>
+            </a>
+            <nav class="nav-links">
+                <a href="{% url 'tracker:show_logs' %}" class="nav-item">📚 Catatan Belajar</a>
+                <a href="{% url 'tracker:logs_json' %}" class="nav-item" target="_blank">⚡ JSON Endpoint</a>
+                <a href="{% url 'tracker:grade_view' %}" class="nav-item nav-grade-btn">🎯 Cek Nilai / Auto-Grader</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main-content">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <p>&copy; 2026 Pemrograman Berbasis Platform &middot; Fasilkom Universitas Indonesia.</p>
+            <p class="footer-sub">Paket Kuis Programming Tutorial 1 s.d. 3 &middot; Asisten Dosen PBP</p>
+        </div>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

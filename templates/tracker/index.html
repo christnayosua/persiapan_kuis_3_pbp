@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Beranda &middot; Burhan StudyLog{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Banner -->
+    <div class="hero-card">
+        <div class="hero-content">
+            <h1>Selamat Datang di Burhan StudyLog! 🦉</h1>
+            <p>Aplikasi pelacak sesi belajar dan refleksi materi kuliah mahasiswa Ilmu Komputer & Sistem Informasi UI.</p>
+        </div>
+        <div class="hero-action">
+            <a href="{% url 'tracker:grade_view' %}" class="btn btn-grade-pulse">
+                🏆 Cek Skor & Validasi (Auto-Grader)
+            </a>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- Form Tambah Catatan -->
+        <div class="card form-card">
+            <div class="card-header">
+                <h2>➕ Tambah Sesi Belajar Baru</h2>
+                <p class="subtitle">Simpan catatan refleksi setelah praktikum atau sesi belajar mandiri.</p>
+            </div>
+            
+            <form action="{% url 'tracker:create_log' %}" method="POST" class="log-form">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="id_subject">Mata Kuliah:</label>
+                    <input type="text" name="subject" id="id_subject" placeholder="Contoh: PBP, SDA, Basdat" required class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label for="id_topic">Topik Materi:</label>
+                    <input type="text" name="topic" id="id_topic" placeholder="Contoh: Implementasi ModelForm Django" required class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label for="id_notes">Catatan & Refleksi:</label>
+                    <textarea name="notes" id="id_notes" rows="4" placeholder="Tuliskan poin penting yang kamu pahami hari ini..." required class="form-control"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_difficulty">Tingkat Kesulitan (1 - 5):</label>
+                    <input type="number" name="difficulty" id="id_difficulty" min="1" max="5" value="3" required class="form-control">
+                    <small class="form-hint">Nilai 4 & 5 akan ditandai sebagai tantangan tinggi!</small>
+                </div>
+
+                <button type="submit" class="btn btn-primary">💾 Simpan Catatan</button>
+            </form>
+        </div>
+
+        <!-- Daftar Catatan Belajar -->
+        <div class="card list-card">
+            <div class="card-header list-header">
+                <h2>📖 Riwayat Catatan Belajar</h2>
+                <span class="badge badge-count">{{ logs|length }} Catatan</span>
+            </div>
+
+            <div class="logs-grid">
+                {# TUGAS 2 (Bagian D): Perulangan DTL & Empty State #}
+                {# Mahasiswa menampilkan setiap log dengan perulangan for dan penanganan empty #}
+                {% for log in logs %}
+                    <article class="log-item-card">
+                        <div class="log-header">
+                            <span class="subject-tag">{{ log.subject }}</span>
+                            <span class="difficulty-tag">Tingkat Kesulitan: {{ log.difficulty }}/5</span>
+                        </div>
+
+                        <h3 class="log-topic">{{ log.topic }}</h3>
+                        <p class="log-notes">{{ log.notes }}</p>
+
+                        <!-- Conditional Property Check -->
+                        {% if log.is_challenging %}
+                            <div class="challenging-badge">
+                                <span>🔥 Tantangan Tinggi (Perlu Review Ulang!)</span>
+                            </div>
+                        {% endif %}
+
+                        <div class="log-footer">
+                            <span class="log-date">🕒 {{ log.created_at|date:"d M Y, H:i" }}</span>
+                            <!-- Tombol Delete -->
+                            <a href="{% url 'tracker:delete_log' log.id %}" class="btn-delete" onclick="return confirm('Yakin ingin menghapus catatan ini?')">
+                                🗑️ Hapus
+                            </a>
+                        </div>
+                    </article>
+                {% empty %}
+                    <div class="empty-state">
+                        <div class="empty-icon">📝</div>
+                        <h3>Belum Ada Catatan Belajar</h3>
+                        <p>Ayo isi form di sebelah kiri untuk menambahkan catatan sesi belajarmu hari ini!</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+# Python / Byte-compiled
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django database & media
+db.sqlite3
+db.sqlite3-journal
+media/
+
+# Logs
+*.log
+
+# Environment & local settings
+.env
+.venv
+env/
+venv/
+ENV/
+local_settings.py
+
+# IDE / Editors
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
