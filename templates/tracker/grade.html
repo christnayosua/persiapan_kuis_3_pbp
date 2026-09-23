@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Auto-Grader & Validasi &middot; Burhan StudyLog{% endblock %}
+{% block title %}Hasil Evaluasi &middot; Burhan StudyLog{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -10,18 +10,18 @@
     }
     .trophy-badge {
         background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
-        border: 3px solid #F59E0B;
+        border: 2px solid #F59E0B;
         border-radius: 24px;
         padding: 40px 24px;
         text-align: center;
-        box-shadow: 0 20px 40px rgba(245, 158, 11, 0.15);
+        box-shadow: 0 20px 40px rgba(245, 158, 11, 0.12);
         margin-bottom: 36px;
         position: relative;
         overflow: hidden;
     }
     .trophy-badge.perfect {
         background: linear-gradient(135deg, #FEFCE8 0%, #FEF08A 50%, #FDE047 100%);
-        border: 4px solid #EAB308;
+        border: 3px solid #EAB308;
         animation: pulseGlow 2.5s infinite alternate;
     }
     @keyframes pulseGlow {
@@ -56,16 +56,21 @@
     .congrats-sub {
         font-size: 1.15rem;
         color: #713F12;
-        max-width: 600px;
+        max-width: 620px;
         margin: 0 auto 20px auto;
+        line-height: 1.6;
     }
     .rubric-card {
         background: #FFFFFF;
-        border-radius: 16px;
+        border-radius: 18px;
         border: 1px solid #E2E8F0;
         padding: 24px;
         margin-bottom: 16px;
         box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        transition: transform 0.2s ease;
+    }
+    .rubric-card:hover {
+        transform: translateY(-2px);
     }
     .rubric-header {
         display: flex;
@@ -75,7 +80,7 @@
     }
     .badge-status {
         padding: 6px 14px;
-        border-radius: 20px;
+        border-radius: 999px;
         font-size: 0.85rem;
         font-weight: 700;
     }
@@ -114,40 +119,47 @@
 
 <div class="container grade-container">
     {% if is_perfect %}
-        <!-- UI GRADE 100 BANNER PERFEK -->
+        <!-- STATUS 100 / 100 -->
         <div class="trophy-badge perfect">
             <div style="font-size: 4rem; margin-bottom: 8px;">🏆 🦉 🌟</div>
-            <h1 class="congrats-title">SELAMAT! GRADE: 100 / 100</h1>
+            <h1 class="congrats-title">Luar Biasa! Nilai Sempurna: 100 / 100</h1>
             <p class="congrats-sub">
-                Luar biasa! Seluruh spesifikasi dari <strong>Tutorial 1 hingga Tutorial 3</strong> berhasil kamu implementasikan secara akurat dan lulus semua test otomatis!
+                Kerja kerasmu terbayar! Seluruh komponen dari <strong>Tutorial 01 sampai 03</strong> berhasil kamu implementasikan dengan sangat baik dan lulus semua test otomatis. Tetap tenang dan semoga kuis aslimu lancar!
             </p>
             <div class="score-circle perfect">
                 100
             </div>
             <div style="margin-top: 12px;">
                 <span class="badge-status PASSED" style="font-size: 1.05rem; padding: 8px 24px;">
-                    ✨ PERFECT SCORE &middot; ALL CRITERIA PASSED ✨
+                    ✨ SEMUA KRITERIA SELESAI & LULUS UJI ✨
                 </span>
             </div>
         </div>
     {% else %}
-        <!-- STATUS BELUM 100 -->
+        <!-- STATUS SEDANG BERPROSES -->
         <div class="trophy-badge">
-            <div style="font-size: 3rem;">🛠️</div>
-            <h1 style="color: #1E293B; font-weight: 800; margin-bottom: 4px;">Evaluasi Proyek & Nilai Kuis</h1>
-            <p style="color: #64748B;">Periksa checklist di bawah ini untuk melihat bagian mana yang masih perlu kamu perbaiki.</p>
+            <div style="font-size: 3rem; margin-bottom: 4px;">🌱 🛠️</div>
+            <h1 style="color: #1E293B; font-weight: 800; margin-bottom: 6px;">Tetap Semangat, Kamu Sedang Berproses!</h1>
+            <p style="color: #64748B; max-width: 580px; margin: 0 auto 16px auto;">
+                Wajar banget kalau di awal nilainya belum penuh. Belajar coding butuh langkah demi langkah. Cek rincian checklist di bawah ini untuk melihat bagian mana yang perlu kamu lengkapi berikutnya!
+            </p>
             <div class="score-circle">
                 {{ total_score }}<span style="font-size: 1.2rem; color: #94A3B8;">/100</span>
             </div>
             <div>
                 <a href="{% url 'tracker:grade_view' %}" class="btn btn-primary" style="margin-top: 10px;">
-                    🔄 Refresh & Evaluasi Ulang
+                    🔄 Cek Ulang Nilai Setelah Memperbaiki Kode
                 </a>
             </div>
         </div>
     {% endif %}
 
-    <h2 style="margin-bottom: 18px; font-weight: 700;">📋 Rincian Komponen Penilaian (5 x 20 Poin)</h2>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+        <h2 style="font-weight: 700; font-size: 1.4rem;">📋 Checklist Evaluasi Pengerjaan (5 x 20 Poin)</h2>
+        <a href="{% url 'tracker:show_logs' %}" style="text-decoration: none; color: #2563EB; font-weight: 600; font-size: 0.95rem;">
+            &larr; Kembali ke Jurnal
+        </a>
+    </div>
 
     {% for res in results %}
         <div class="rubric-card">
@@ -155,7 +167,9 @@
                 <h3 style="margin: 0; font-size: 1.15rem; color: #0F172A;">{{ res.title }}</h3>
                 <div>
                     <span style="font-weight: 800; margin-right: 10px; color: #0F172A;">{{ res.score }} / {{ res.max_score }} Poin</span>
-                    <span class="badge-status {{ res.status }}">{{ res.status }}</span>
+                    <span class="badge-status {{ res.status }}">
+                        {% if res.status == 'PASSED' %}✅ Selesai{% else %}⏳ Perlu Dikerjakan{% endif %}
+                    </span>
                 </div>
             </div>
             <ul class="notes-list">
@@ -171,9 +185,10 @@
 {% block extra_js %}
 {% if is_perfect %}
 <script>
-    // Confetti animation for Grade 100
+    // Animasi Confetti Grade 100
     (function() {
         const canvas = document.getElementById('confettiCanvas');
+        if (!canvas) return;
         const ctx = canvas.getContext('2d');
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;

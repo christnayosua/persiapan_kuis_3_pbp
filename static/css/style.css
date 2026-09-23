@@ -72,6 +72,31 @@ body {
     font-size: 1.25rem;
 }
 
+.badge-role {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #4F46E5;
+    background: #EEF2FF;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-left: 6px;
+    border: 1px solid #E0E7FF;
+}
+
+.welcome-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #FBBF24;
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.25);
+    padding: 4px 14px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+}
+
 .brand-icon {
     font-size: 1.6rem;
 }
