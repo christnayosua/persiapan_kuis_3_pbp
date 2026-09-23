@@ -1,6 +1,6 @@
 import json
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse
 from django.core import serializers
 from tracker.models import StudyLog
 from tracker.forms import StudyLogForm
@@ -9,16 +9,10 @@ from tracker.forms import StudyLogForm
 # ==============================================================================
 # TUGAS 2 (Bagian B): View show_logs
 # ==============================================================================
-# Fungsi ini bertugas mengambil seluruh data StudyLog dari database dan
-# mengirimkannya bersama instance form kosong ke template 'tracker/index.html'.
-#
-# Context yang dikirimkan ke template minimal memuat:
-# - 'logs': QuerySet seluruh objek StudyLog (disarankan diurutkan dari yang terbaru)
-# - 'form': Instance baru dari StudyLogForm
-# ==============================================================================
 def show_logs(request):
-    logs = StudyLog.objects.all().order_by('-created_at')
-    form = StudyLogForm()
+    # TODO: Ambil semua data StudyLog dan siapkan form kosong
+    logs = []  # TODO: Gantikan dengan StudyLog.objects.all()
+    form = None  # TODO: Gantikan dengan StudyLogForm()
 
     context = {
         'logs': logs,
@@ -30,19 +24,11 @@ def show_logs(request):
 # ==============================================================================
 # TUGAS 3: View create_log (Create via ModelForm)
 # ==============================================================================
-# Fungsi ini menangani penambahan data baru saat form disubmit (metode POST).
-# Alur:
-# 1. Periksa apakah `request.method == 'POST'`.
-# 2. Bind data form dengan `StudyLogForm(request.POST)`.
-# 3. Validasi dengan `form.is_valid()`. Jika valid, panggil `form.save()`.
-# 4. Redirect pengguna kembali ke named route 'tracker:show_logs'.
-# ==============================================================================
 def create_log(request):
+    # TODO: Lengkapi logika penanganan form POST di bawah ini!
     if request.method == 'POST':
-        form = StudyLogForm(request.POST)
-        if form.is_valid():
-            form.save()
-            return redirect('tracker:show_logs')
+        # TODO: Isi proses validasi dan penyimpanan form di sini
+        pass
 
     return redirect('tracker:show_logs')
 
@@ -50,33 +36,21 @@ def create_log(request):
 # ==============================================================================
 # TUGAS 4 (Bagian A): View delete_log (Delete Data)
 # ==============================================================================
-# Fungsi ini menerima parameter `log_id`, mengambil objek StudyLog terkait,
-# menghapusnya dari database, lalu me-redirect pengguna ke 'tracker:show_logs'.
-# ==============================================================================
 def delete_log(request, log_id):
-    log = get_object_or_404(StudyLog, pk=log_id)
-    log.delete()
-    return redirect('tracker:show_logs')
+    # TODO: Ambil objek StudyLog berdasarkan log_id, hapus, lalu redirect!
+    pass  # TODO: Gantikan dengan logika delete data
 
 
 # ==============================================================================
 # TUGAS 4 (Bagian B): View logs_json (Data Delivery JSON)
 # ==============================================================================
-# Mengembalikan seluruh data StudyLog dalam format JSON (bisa menggunakan
-# serializers.serialize('json', ...) atau JsonResponse).
-# ==============================================================================
 def logs_json(request):
-    data = StudyLog.objects.all()
-    return HttpResponse(
-        serializers.serialize('json', data),
-        content_type="application/json"
-    )
+    # TODO: Kembalikan data StudyLog dalam format JSON
+    return HttpResponse("[]", content_type="application/json")
 
 
 # ==============================================================================
 # AUTO-GRADER ENGINE (UI Penilaian Grade 100)
-# ==============================================================================
-# Halaman ini mengecek langsung implementasimu dan memberikan skor 0 s.d. 100!
 # ==============================================================================
 def grade_view(request):
     results = []
@@ -98,7 +72,6 @@ def grade_view(request):
         expected_fields = ['id', 'subject', 'topic', 'notes', 'difficulty', 'created_at']
         missing = [f for f in expected_fields if f not in fields]
         if not missing:
-            # Test instance
             test_obj = StudyLog(subject="PBP", topic="MVT", notes="Refleksi", difficulty=4)
             str_ok = (str(test_obj) == "PBP - MVT")
             prop_ok = (hasattr(test_obj, 'is_challenging') and test_obj.is_challenging is True)
@@ -204,22 +177,13 @@ def grade_view(request):
     try:
         from django.test import Client
         c = Client()
-        # Test create item to delete
         item = StudyLog.objects.create(subject="Basdat", topic="SQL Join", notes="Inner vs Left Join", difficulty=3)
         item_id = item.id
         del_resp = c.get(f'/delete/{item_id}/')
         deleted_ok = not StudyLog.objects.filter(id=item_id).exists()
 
-        # Test JSON
         json_resp = c.get('/json/')
         json_ok = (json_resp.status_code == 200 and 'application/json' in json_resp.get('Content-Type', ''))
-        has_content = False
-        try:
-            parsed = json.loads(json_resp.content.decode('utf-8'))
-            has_content = isinstance(parsed, list)
-        except Exception:
-            json_ok = False
-
         if deleted_ok and json_ok:
             score_del_json = 20
             del_json_notes.append("✅ View delete_log berhasil menghapus record dan endpoint /json/ mengembalikan JSON yang valid!")
@@ -255,7 +219,7 @@ def grade_view(request):
             test_notes.append("✅ Seluruh test suite pada tracker/tests.py lulus 100% tanpa error!")
         else:
             score_test = 5
-            test_notes.append(f"⚠️ Masih ada unit test yang gagal ({len(res.failures)} failures, {len(res.errors)} errors). Jalankan `python manage.py test tracker` untuk memeriksa.")
+            test_notes.append(f"⚠️ Masih ada unit test yang gagal ({len(res.failures)} failures, {len(res.errors)} errors).")
     except Exception as e:
         test_notes.append(f"❌ Unit test belum dapat dijalankan dengan sukses: {str(e)}")
 

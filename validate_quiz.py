@@ -219,7 +219,7 @@ def run_validator():
         """)
     else:
         print(f"\n💡 Nilai kamu saat ini: {total_score}/100.")
-        print("Silakan tinjau petunjuk di SOAL_KUIS.md dan lengkapi bagian bertanda '# TODO'.")
+        print("Silakan tinjau petunjuk di README.md dan lengkapi bagian bertanda '# TODO'.")
         print("Kamu juga bisa membuka http://127.0.0.1:8000/grade/ di browser untuk panduan interaktif!\n")
 
 

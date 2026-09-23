@@ -1,7 +1,6 @@
 from django.test import TestCase, Client
 from django.urls import reverse
 from tracker.models import StudyLog
-from tracker.forms import StudyLogForm
 import json
 
 
@@ -39,8 +38,11 @@ class StudyLogMVTTest(TestCase):
     # 2. Objek log2 (difficulty=5) menghasilkan is_challenging == True
     # ==========================================================================
     def test_is_challenging_property(self):
-        self.assertFalse(self.log1.is_challenging)
-        self.assertTrue(self.log2.is_challenging)
+        # TODO: Tambahkan assertion untuk menguji property is_challenging pada log1 dan log2!
+        # Petunjuk:
+        # self.assertFalse(self.log1.is_challenging)
+        # self.assertTrue(self.log2.is_challenging)
+        pass  # TODO: Ganti pass ini dengan assertions yang benar
 
     def test_create_log_via_post(self):
         """Menguji penambahan data baru melalui form POST"""

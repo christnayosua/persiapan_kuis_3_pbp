@@ -18,17 +18,5 @@ from django.db import models
 # - @property is_challenging : Mengembalikan True jika difficulty >= 4, selain itu False
 # ==============================================================================
 
-# SOLUSI LENGKAP: Definisi Model StudyLog
 class StudyLog(models.Model):
-    subject = models.CharField(max_length=100)
-    topic = models.CharField(max_length=200)
-    notes = models.TextField()
-    difficulty = models.IntegerField(default=3)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.subject} - {self.topic}"
-
-    @property
-    def is_challenging(self):
-        return self.difficulty >= 4
+    pass  # TODO: Hapus pass ini dan gantikan dengan field & method sesuai spesifikasi di atas!

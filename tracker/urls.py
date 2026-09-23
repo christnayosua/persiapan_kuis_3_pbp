@@ -15,7 +15,7 @@ from tracker.views import show_logs, create_log, delete_log, logs_json, grade_vi
 app_name = 'tracker'
 
 urlpatterns = [
-    # SOLUSI LENGKAP: Rute-rute URL kuis
+    # Rute URL aplikasi tracker
     path('', show_logs, name='show_logs'),
     path('create/', create_log, name='create_log'),
     path('delete/<int:log_id>/', delete_log, name='delete_log'),

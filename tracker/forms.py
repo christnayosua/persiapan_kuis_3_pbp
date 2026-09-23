@@ -14,8 +14,7 @@ from tracker.models import StudyLog
 #    - fields : ['subject', 'topic', 'notes', 'difficulty']
 # ==============================================================================
 
-# SOLUSI LENGKAP: Definisi StudyLogForm (ModelForm)
 class StudyLogForm(forms.ModelForm):
     class Meta:
         model = StudyLog
-        fields = ['subject', 'topic', 'notes', 'difficulty']
+        fields = []  # TODO: Isi list fields dengan field yang sesuai spesifikasi di atas!
