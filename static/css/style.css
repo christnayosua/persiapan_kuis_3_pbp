@@ -419,6 +419,182 @@ body {
     color: var(--text-muted);
 }
 
+/* Search Section */
+.search-section {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+}
+
+.search-form {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.search-input {
+    flex: 1;
+    font-size: 0.95rem;
+}
+
+.btn-search {
+    white-space: nowrap;
+    padding: 10px 20px;
+}
+
+.btn-clear {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: #F1F5F9;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.btn-clear:hover {
+    background: #E2E8F0;
+    color: var(--dark);
+}
+
+.search-status {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 8px;
+    margin-left: 2px;
+}
+
+/* Badges & Upvote */
+.header-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.upvote-counter {
+    background: #FEF3C7;
+    color: #92400E;
+    font-weight: 700;
+    font-size: 0.78rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid #FDE68A;
+}
+
+.reference-box {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: #F8FAFC;
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--primary);
+}
+
+.reference-link {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+    word-break: break-all;
+    transition: color 0.2s;
+}
+
+.reference-link:hover {
+    text-decoration: underline;
+    color: var(--primary-hover);
+}
+
+/* Actions in Log Card Footer */
+.log-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-action {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-upvote {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+}
+
+.btn-upvote:hover {
+    background: #FDE68A;
+    transform: scale(1.05);
+}
+
+.btn-edit {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #DBEAFE;
+}
+
+.btn-edit:hover {
+    background: #DBEAFE;
+}
+
+/* Edit Page */
+.edit-container {
+    max-width: 680px;
+    margin: 32px auto;
+}
+
+.edit-card {
+    padding: 32px;
+}
+
+.edit-badge {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #4F46E5;
+    background: #EEF2FF;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+}
+
+.edit-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 20px;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: #F1F5F9;
+    transition: all 0.2s;
+}
+
+.btn-cancel:hover {
+    background: #E2E8F0;
+    color: var(--dark);
+}
+
 /* Footer */
 .footer {
     background: #FFFFFF;
@@ -437,3 +613,4 @@ body {
     font-size: 0.78rem;
     margin-top: 4px;
 }
+
