@@ -2,31 +2,48 @@ import 'package:flutter/foundation.dart';
 import 'package:pacil_event_hub/services/api_client.dart';
 
 class AuthState extends ChangeNotifier {
-  final ApiClient apiClient;
+  final ApiClient _apiClient;
+  String? _token;
+  String? _username;
 
-  AuthState(this.apiClient, {String? initialToken, String? initialUsername});
+  AuthState(this._apiClient, {String? initialToken, String? initialUsername})
+    : _token = initialToken,
+      _username = initialUsername;
 
-  // TODO: Tugas 4 — Simpan state _token dan _username secara internal (termasuk nilai awal jika diberikan).
-  String? get token => null;
-  String? get username => null;
-  bool get isLoggedIn => false;
+  String? get token => _token;
+  String? get username => _username;
+  bool get isLoggedIn => _token != null && _token!.isNotEmpty;
 
   Future<void> login({
     required String username,
     required String password,
   }) async {
-    // TODO: Tugas 4 — Panggil apiClient.obtainToken(...), simpan token & username,
-    // lalu panggil notifyListeners().
-    throw UnimplementedError(
-      'TODO: Tugas 4 - Implementasikan AuthState.login.',
+    final result = await _apiClient.obtainToken(
+      username: username,
+      password: password,
     );
+    _token = result.token;
+    _username = result.username;
+    notifyListeners();
   }
 
   Future<void> logout() async {
-    // TODO: Tugas 4 — Panggil apiClient.logout(token: currentToken) di dalam try/on ApiException/finally,
-    // lalu kosongkan token & username serta panggil notifyListeners() di blok finally.
-    throw UnimplementedError(
-      'TODO: Tugas 4 - Implementasikan AuthState.logout.',
-    );
+    final currentToken = _token;
+    if (currentToken == null || currentToken.isEmpty) {
+      _token = null;
+      _username = null;
+      notifyListeners();
+      return;
+    }
+
+    try {
+      await _apiClient.logout(token: currentToken);
+    } on ApiException {
+      // Tetap hapus sesi lokal meskipun token sudah kedaluwarsa di server.
+    } finally {
+      _token = null;
+      _username = null;
+      notifyListeners();
+    }
   }
 }
