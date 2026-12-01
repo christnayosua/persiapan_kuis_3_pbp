@@ -1,1 +1,0 @@
-# studylog_project package

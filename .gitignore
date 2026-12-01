@@ -1,25 +1,33 @@
-# Python / Byte-compiled
+# Python & Django
 __pycache__/
 *.py[cod]
 *$py.class
-
-# Django database & media
 db.sqlite3
 db.sqlite3-journal
 media/
-
-# Logs
 *.log
-
-# Environment & local settings
 .env
-.venv
+.venv/
 env/
 venv/
 ENV/
 local_settings.py
 
-# IDE / Editors
+# Flutter & Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+**/build/
+*.iml
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/windows/flutter/ephemeral/
+mobile/linux/flutter/ephemeral/
+mobile/macos/Flutter/ephemeral/
+
+# IDE & OS
 .idea/
 .vscode/
 *.swp
