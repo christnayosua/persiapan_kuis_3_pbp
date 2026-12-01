@@ -49,8 +49,7 @@ prep_quiz_3/
 
 ### Akun Demo Lokal (`seed_data`)
 
-- **Mahasiswa**: username `burhan`, password `pbp2026!`
-- **Asdos (Staff)**: username `asdos`, password `asdos2026!`
+- username `burhan`, password `pbp2026!`
 
 ---
 
@@ -155,7 +154,7 @@ Target berkas: `lib/widgets/info_card.dart`, `lib/widgets/menu_card.dart`, `lib/
      - `'Tambah Acara'` (navigasi ke `EventFormScreen`)
      - `'Masuk'` (navigasi ke `LoginScreen`) atau `'Keluar'` (memanggil `auth.logout()` saat `auth.isLoggedIn` bernilai `true`).
 
-> **Catatan Pengajar**: Halaman beranda tidak menyimpan state lokal yang berubah sendiri; status login diambil dari `AuthState` lewat `context.watch<AuthState>()`. Oleh karena itu `HomeScreen` cukup dibuat sebagai `StatelessWidget` agar widget tree lebih ringan dan mudah diuji.
+> **Catatan**: Halaman beranda tidak menyimpan state lokal yang berubah sendiri; status login diambil dari `AuthState` lewat `context.watch<AuthState>()`. Oleh karena itu `HomeScreen` cukup dibuat sebagai `StatelessWidget` agar widget tree lebih ringan dan mudah diuji.
 
 ---
 
@@ -199,7 +198,7 @@ Target berkas: `lib/screens/event_form_screen.dart`
    - Jika sudah login, kirim payload snake_case (`event_date`, `registration_url`, `is_featured`, dst.) melalui `auth.apiClient.createEvent(payload, token: auth.token!)`.
    - Setelah sukses, matikan loading indicator lalu tampilkan `AlertDialog` berjudul `'Acara Berhasil Dibuat'` yang merangkum data acara beserta tombol `'Tutup'`.
 
-> **Catatan Pengajar**: Jangan membiarkan `DateTime.tryParse('2026-02-31')` lolos begitu saja karena parser standar Dart menggesernya ke bulan Maret. Verifikasi ulang `parsed.year == year && parsed.month == month && parsed.day == day`. Selain itu, selalu cek `Navigator.canPop(context)` sebelum memanggil `Navigator.pop` agar screen tetap aman ketika dibuka sebagai root widget pada test.
+> **Catatan**: Jangan membiarkan `DateTime.tryParse('2026-02-31')` lolos begitu saja karena parser standar Dart menggesernya ke bulan Maret. Verifikasi ulang `parsed.year == year && parsed.month == month && parsed.day == day`. Selain itu, selalu cek `Navigator.canPop(context)` sebelum memanggil `Navigator.pop` agar screen tetap aman ketika dibuka sebagai root widget pada test.
 
 ---
 
@@ -244,7 +243,7 @@ Target berkas: `lib/screens/event_list_screen.dart` + `lib/screens/event_detail_
 3. **Pengujian Mandiri (`test/student_test.dart`)**:
    - Tulis minimal 2 test bermakna: pengujian unit `CampusEvent.fromJson` (termasuk field opsional bernilai `null`) dan pengujian widget validasi `EventFormScreen`.
 
-> **Catatan Pengajar**: Memanggil fetch HTTP langsung di dalam `build()` membuat `FutureBuilder` terus mengulang request setiap kali keyboard muncul atau `setState` terpanggil. Selalu simpan `Future` di variabel state yang diinisialisasi pada `initState()` dan hanya diganti saat pengguna melakukan refresh, pencarian, atau filter.
+> **Catatan**: Memanggil fetch HTTP langsung di dalam `build()` membuat `FutureBuilder` terus mengulang request setiap kali keyboard muncul atau `setState` terpanggil. Selalu simpan `Future` di variabel state yang diinisialisasi pada `initState()` dan hanya diganti saat pengguna melakukan refresh, pencarian, atau filter.
 
 ---
 
