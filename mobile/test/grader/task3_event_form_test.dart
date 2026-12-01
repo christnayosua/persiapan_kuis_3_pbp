@@ -9,9 +9,9 @@ import 'package:pacil_event_hub/screens/login_screen.dart';
 import 'test_helpers.dart';
 
 void main() {
-  group('Tugas 3: Event Form & Validasi Input', () {
+  group('Tugas 3: Event Form, Validasi Input, dan Penanganan Submit', () {
     testWidgets(
-      'Form menolak field kosong, judul pendek, kapasitas <= 0, dan URL invalid',
+      'Form menolak field kosong, judul pendek, kapasitas <= 0, tanggal fiktif, dan URL invalid',
       (tester) async {
         await tester.pumpWidget(wrapWithApp(const EventFormScreen()));
 
@@ -62,9 +62,10 @@ void main() {
       'Pengguna tamu diarahkan ke LoginScreen saat menekan Simpan Acara',
       (tester) async {
         var postCalled = false;
-        final auth = createMockAuthState(
+        final deps = createMockDeps(
           handler: (request) async {
-            if (request.method == 'POST') {
+            if (request.method == 'POST' &&
+                request.url.path == '/api/v1/events/') {
               postCalled = true;
             }
             return http.Response('[]', 200);
@@ -72,7 +73,7 @@ void main() {
         );
 
         await tester.pumpWidget(
-          wrapWithApp(const EventFormScreen(), authState: auth),
+          wrapWithApp(const EventFormScreen(), deps: deps),
         );
 
         await tester.enterText(
@@ -108,12 +109,12 @@ void main() {
     );
 
     testWidgets(
-      'Pengguna terautentikasi mengirim payload snake_case dengan Token dan memunculkan dialog konfirmasi',
+      'Pengguna terautentikasi mengirim payload snake_case tanpa id dengan Token dan memunculkan dialog',
       (tester) async {
         Map<String, dynamic>? capturedPayload;
         String? capturedAuthHeader;
 
-        final auth = await createLoggedInMockAuthState(
+        final deps = await createLoggedInMockDeps(
           token: 'secret-token-99',
           handler: (request) async {
             if (request.method == 'POST' &&
@@ -142,7 +143,7 @@ void main() {
         );
 
         await tester.pumpWidget(
-          wrapWithApp(const EventFormScreen(), authState: auth),
+          wrapWithApp(const EventFormScreen(), deps: deps),
         );
 
         await tester.enterText(
@@ -179,12 +180,68 @@ void main() {
 
         expect(capturedAuthHeader, 'Token secret-token-99');
         expect(capturedPayload, isNotNull);
+        expect(capturedPayload!.containsKey('id'), isFalse);
+        expect(capturedPayload!.containsKey('rsvp_count'), isFalse);
         expect(capturedPayload!['title'], 'Tech Talk Arsitektur Mobile');
         expect(capturedPayload!['event_date'], '2026-12-22');
         expect(capturedPayload!['capacity'], 90);
         expect(capturedPayload!['is_featured'], isTrue);
         expect(find.byType(AlertDialog), findsOneWidget);
         expect(find.text('Acara Berhasil Dibuat'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Respons 401 saat submit membersihkan sesi AuthState dan mengarahkan ke LoginScreen',
+      (tester) async {
+        final deps = await createLoggedInMockDeps(
+          token: 'expired-token',
+          handler: (request) async {
+            if (request.method == 'POST' &&
+                request.url.path == '/api/v1/events/') {
+              return http.Response(
+                jsonEncode({'detail': 'Invalid token.'}),
+                401,
+              );
+            }
+            return http.Response('[]', 200);
+          },
+        );
+
+        await tester.pumpWidget(
+          wrapWithApp(const EventFormScreen(), deps: deps),
+        );
+
+        await tester.enterText(
+          find.byKey(const Key('field_title')),
+          'Sesi Token Kedaluwarsa',
+        );
+        await tester.enterText(
+          find.byKey(const Key('field_organizer')),
+          'Asdos PBP',
+        );
+        await tester.enterText(
+          find.byKey(const Key('field_location')),
+          'Lab 1102',
+        );
+        await tester.enterText(
+          find.byKey(const Key('field_event_date')),
+          '2026-12-22',
+        );
+        await tester.enterText(find.byKey(const Key('field_capacity')), '50');
+        await tester.enterText(
+          find.byKey(const Key('field_description')),
+          'Menguji penanganan status 401 ketika token sudah dicabut.',
+        );
+
+        final submitButton = find.byKey(const Key('submit_event_button'));
+        await tester.ensureVisible(submitButton);
+        await tester.tap(submitButton);
+        await tester.pumpAndSettle();
+
+        expect(deps.authState.isLoggedIn, isFalse);
+        expect(deps.authState.token, isNull);
+        expect(find.byType(LoginScreen), findsOneWidget);
       },
     );
   });

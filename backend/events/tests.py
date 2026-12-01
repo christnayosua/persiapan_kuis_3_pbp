@@ -128,3 +128,20 @@ class CampusEventAPITest(APITestCase):
 
         ok_del = self.client.delete(detail_url)
         self.assertEqual(ok_del.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_token_logout_revokes_token(self) -> None:
+        token_url = reverse("events:login_token")
+        login_resp = self.client.post(
+            token_url,
+            {"username": "burhan", "password": "password123"},
+            format="json",
+        )
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+        token_key = login_resp.data["token"]
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token_key}")
+        logout_resp = self.client.post(reverse("events:api_logout"))
+        self.assertEqual(logout_resp.status_code, status.HTTP_204_NO_CONTENT)
+
+        after_resp = self.client.get(reverse("events:current_user"))
+        self.assertEqual(after_resp.status_code, status.HTTP_401_UNAUTHORIZED)

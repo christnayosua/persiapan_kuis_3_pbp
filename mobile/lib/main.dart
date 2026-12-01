@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:pacil_event_hub/screens/home_screen.dart';
+import 'package:pacil_event_hub/services/api_client.dart';
 import 'package:pacil_event_hub/services/auth_state.dart';
 import 'package:provider/provider.dart';
 
 void main() {
-  runApp(const PacilEventHubApp());
+  runApp(PacilEventHubApp(apiClient: ApiClient()));
 }
 
 class PacilEventHubApp extends StatelessWidget {
+  final ApiClient apiClient;
   final AuthState? authState;
 
-  const PacilEventHubApp({super.key, this.authState});
+  PacilEventHubApp({super.key, ApiClient? apiClient, this.authState})
+    : apiClient = apiClient ?? ApiClient();
 
   @override
   Widget build(BuildContext context) {
@@ -20,23 +23,22 @@ class PacilEventHubApp extends StatelessWidget {
       appBarTheme: const AppBarTheme(centerTitle: false),
     );
 
-    final app = MaterialApp(
-      title: 'Pacil Event Hub',
-      debugShowCheckedModeBanner: false,
-      theme: theme,
-      home: const HomeScreen(),
-    );
-
-    if (authState != null) {
-      return ChangeNotifierProvider<AuthState>.value(
-        value: authState!,
-        child: app,
-      );
-    }
-
-    return ChangeNotifierProvider<AuthState>(
-      create: (_) => AuthState(),
-      child: app,
+    return MultiProvider(
+      providers: [
+        Provider<ApiClient>.value(value: apiClient),
+        if (authState != null)
+          ChangeNotifierProvider<AuthState>.value(value: authState!)
+        else
+          ChangeNotifierProvider<AuthState>(
+            create: (_) => AuthState(apiClient),
+          ),
+      ],
+      child: MaterialApp(
+        title: 'Pacil Event Hub',
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        home: const HomeScreen(),
+      ),
     );
   }
 }

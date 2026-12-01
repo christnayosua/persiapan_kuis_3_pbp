@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pacil_event_hub/screens/home_screen.dart';
 import 'package:pacil_event_hub/widgets/info_card.dart';
-import 'package:pacil_event_hub/widgets/menu_card.dart';
+import 'package:pacil_event_hub/widgets/item_card.dart';
 
 import 'test_helpers.dart';
 
@@ -23,37 +23,41 @@ void main() {
       expect(find.text('Burhanuddin'), findsOneWidget);
     });
 
-    testWidgets('MenuCard menampilkan label, ikon, SnackBar, dan memicu onTap', (
-      tester,
-    ) async {
-      var tapped = false;
-      await tester.pumpWidget(
-        wrapWithApp(
-          Scaffold(
-            body: MenuCard(
-              item: MenuItem(
-                name: 'Daftar Acara',
-                icon: Icons.event_note,
-                color: Colors.indigo,
-                onTap: () => tapped = true,
+    testWidgets(
+      'ItemCard menampilkan label, ikon, SnackBar Tutorial 08, dan memicu onTap',
+      (tester) async {
+        var tapped = false;
+        await tester.pumpWidget(
+          wrapWithApp(
+            Scaffold(
+              body: ItemCard(
+                item: ItemHomepage(
+                  name: 'Daftar Acara',
+                  icon: Icons.event_note,
+                  color: Colors.indigo,
+                  onTap: () => tapped = true,
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Daftar Acara'), findsOneWidget);
-      expect(find.byIcon(Icons.event_note), findsOneWidget);
+        expect(find.text('Daftar Acara'), findsOneWidget);
+        expect(find.byIcon(Icons.event_note), findsOneWidget);
 
-      await tester.tap(find.byType(MenuCard));
-      await tester.pump();
+        await tester.tap(find.byType(ItemCard));
+        await tester.pump();
 
-      expect(tapped, isTrue);
-      expect(find.text('Membuka menu Daftar Acara'), findsOneWidget);
-    });
+        expect(tapped, isTrue);
+        expect(
+          find.text('Kamu telah menekan tombol Daftar Acara!'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets(
-      'HomeScreen merupakan StatelessWidget dengan 3 InfoCard dan 3 MenuCard',
+      'HomeScreen merupakan StatelessWidget dengan 3 InfoCard dan 3 ItemCard',
       (tester) async {
         const home = HomeScreen(
           studentName: 'Dina Pratiwi',
@@ -70,7 +74,7 @@ void main() {
         expect(find.text('2506123456'), findsOneWidget);
         expect(find.text('PBP A'), findsOneWidget);
 
-        expect(find.byType(MenuCard), findsNWidgets(3));
+        expect(find.byType(ItemCard), findsNWidgets(3));
         expect(find.text('Daftar Acara'), findsOneWidget);
         expect(find.text('Tambah Acara'), findsOneWidget);
         expect(find.text('Masuk'), findsOneWidget);

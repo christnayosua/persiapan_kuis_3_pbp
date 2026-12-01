@@ -4,19 +4,22 @@ import 'package:pacil_event_hub/screens/event_detail_screen.dart';
 import 'package:pacil_event_hub/screens/event_form_screen.dart';
 import 'package:pacil_event_hub/screens/event_list_screen.dart';
 import 'package:pacil_event_hub/screens/home_screen.dart';
+import 'package:pacil_event_hub/screens/login_screen.dart';
+import 'package:pacil_event_hub/widgets/item_card.dart';
 import 'package:pacil_event_hub/widgets/left_drawer.dart';
-import 'package:pacil_event_hub/widgets/menu_card.dart';
 
 import 'test_helpers.dart';
 
 void main() {
-  group('Tugas 2: Navigation, Drawer, dan Detail Screen', () {
+  group('Tugas 2: Navigation, Drawer, Route Guard, dan Detail Screen', () {
     testWidgets(
-      'LeftDrawer terbuka dan menampilkan seluruh opsi menu navigasi',
+      'LeftDrawer terbuka dan mengarahkan tamu ke LoginScreen saat memilih Tambah Acara',
       (tester) async {
         await tester.pumpWidget(wrapWithApp(const HomeScreen()));
 
-        final scaffoldState = tester.state<ScaffoldState>(find.byType(Scaffold));
+        final scaffoldState = tester.state<ScaffoldState>(
+          find.byType(Scaffold),
+        );
         scaffoldState.openDrawer();
         await tester.pumpAndSettle();
 
@@ -25,17 +28,32 @@ void main() {
         expect(find.text('Daftar Acara'), findsWidgets);
         expect(find.text('Tambah Acara'), findsWidgets);
         expect(find.text('Mode Tamu (Belum Masuk)'), findsOneWidget);
+
+        final drawerAddTile = find.descendant(
+          of: find.byType(LeftDrawer),
+          matching: find.text('Tambah Acara'),
+        );
+        await tester.tap(drawerAddTile);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(LoginScreen), findsOneWidget);
       },
     );
 
     testWidgets(
-      'Navigasi dari HomeScreen ke EventListScreen dan EventFormScreen berjalan',
+      'Pengguna terautentikasi bernavigasi dari HomeScreen ke EventListScreen dan EventFormScreen',
       (tester) async {
-        await tester.pumpWidget(wrapWithApp(const HomeScreen()));
+        final loggedInDeps = createMockDeps(
+          initialToken: 'tok-nav-1',
+          initialUsername: 'burhan',
+        );
+        await tester.pumpWidget(
+          wrapWithApp(const HomeScreen(), deps: loggedInDeps),
+        );
 
         final listCard = find.ancestor(
           of: find.text('Daftar Acara'),
-          matching: find.byType(MenuCard),
+          matching: find.byType(ItemCard),
         );
         expect(listCard, findsOneWidget);
 

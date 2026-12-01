@@ -13,7 +13,7 @@ class EventDetailScreen extends StatefulWidget {
 class _EventDetailScreenState extends State<EventDetailScreen> {
   // TODO: Tugas 2 & 5 — Tampilkan seluruh metadata CampusEvent (termasuk chip 'Unggulan'
   // dan 'Tautan Registrasi' secara kondisional), serta tombol Key('rsvp_button') untuk toggle RSVP
-  // (arahkan tamu yang belum masuk ke LoginScreen).
+  // (panggil ensureLoggedIn untuk tamu atau saat menerima HTTP 401).
 
   @override
   Widget build(BuildContext context) {

@@ -1,9 +1,10 @@
 // TODO: Tugas 4 — Tambahkan import 'package:json_annotation/json_annotation.dart',
 // baris part 'campus_event.g.dart', anotasi @JsonSerializable(fieldRename: FieldRename.snake),
-// lalu jalankan `dart run build_runner build` dari direktori mobile/.
+// serta @JsonKey(includeToJson: false) pada field milik server (id, ownerUsername, rsvpCount,
+// isRsvped, createdAt), lalu jalankan `dart run build_runner build` dari direktori mobile/.
 
 class CampusEvent {
-  final String id;
+  final String? id;
   final String title;
   final String organizer;
   final String category;
@@ -19,7 +20,7 @@ class CampusEvent {
   final String? createdAt;
 
   const CampusEvent({
-    required this.id,
+    this.id,
     required this.title,
     required this.organizer,
     required this.category,
@@ -36,17 +37,23 @@ class CampusEvent {
   });
 
   String get categoryLabel {
-    // TODO: Tugas 4 — Kembalikan label kategori yang rapi ('Workshop', 'Seminar', 'Asistensi', 'Kompetisi').
-    throw UnimplementedError('TODO: Tugas 4 - Implementasikan getter categoryLabel.');
+    // TODO: Tugas 4 — Kembalikan label kategori ('Workshop', 'Seminar', 'Asistensi', 'Kompetisi').
+    throw UnimplementedError(
+      'TODO: Tugas 4 - Implementasikan getter categoryLabel.',
+    );
   }
 
   factory CampusEvent.fromJson(Map<String, dynamic> json) {
     // TODO: Tugas 4 — Hubungkan ke _$CampusEventFromJson(json) hasil build_runner.
-    throw UnimplementedError('TODO: Tugas 4 - Implementasikan CampusEvent.fromJson.');
+    throw UnimplementedError(
+      'TODO: Tugas 4 - Implementasikan CampusEvent.fromJson.',
+    );
   }
 
   Map<String, dynamic> toJson() {
     // TODO: Tugas 4 — Hubungkan ke _$CampusEventToJson(this) hasil build_runner.
-    throw UnimplementedError('TODO: Tugas 4 - Implementasikan CampusEvent.toJson.');
+    throw UnimplementedError(
+      'TODO: Tugas 4 - Implementasikan CampusEvent.toJson.',
+    );
   }
 }

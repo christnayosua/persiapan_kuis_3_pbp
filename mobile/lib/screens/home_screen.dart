@@ -15,8 +15,8 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // TODO: Tugas 1 & 2 — Lengkapi Scaffold dengan AppBar('Pacil Event Hub'), LeftDrawer,
-    // 3 InfoCard (Nama, NPM, Kelas), serta GridView.count berisi 3 MenuCard:
-    // 'Daftar Acara', 'Tambah Acara', dan 'Masuk' / 'Keluar' sesuai AuthState.
+    // 3 InfoCard (Nama, NPM, Kelas), serta GridView.count berisi 3 ItemCard:
+    // 'Daftar Acara', 'Tambah Acara' (dengan ensureLoggedIn), dan 'Masuk' / 'Keluar'.
     return const Scaffold(body: SizedBox.shrink());
   }
 }

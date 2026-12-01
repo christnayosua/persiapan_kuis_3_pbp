@@ -2,8 +2,8 @@
 
 Latihan simulasi **Programming Quiz 3**. Latihan ini dirancang mengikuti cakupan BRP Kuis 3 dan rangkaian **Tutorial 07–10 / Individual Assignment 6–9**:
 
-1. **Django REST Framework (`backend/`)**: proyek API siap pakai yang tinggal dijalankan (`migrate`, `seed_data`, `runserver`), lengkap dengan `TokenAuthentication`, konfigurasi CORS, sanitasi input, dan unit test `APITestCase`.
-2. **Flutter (`mobile/`)**: aplikasi mobile lintas platform (*Basic Widgets*, *Navigation & Drawer*, *Forms & Validation*, *JSON Serialization* dengan `json_serializable`, *Backend Integration* dengan `FutureBuilder` + `RefreshIndicator`, dan *State Management* autentikasi menggunakan `Provider`).
+1. **Django REST Framework (`backend/`)**: proyek API siap pakai yang tinggal dijalankan (`migrate`, `seed_data`, `runserver`), lengkap dengan `TokenAuthentication`, endpoint login/logout token, konfigurasi CORS, sanitasi input, dan unit test `APITestCase`.
+2. **Flutter (`mobile/`)**: aplikasi mobile lintas platform (*Basic Widgets*, *Navigation & Drawer*, *Forms & Validation*, *JSON Serialization* dengan `json_serializable`, *Backend Integration* dengan `FutureBuilder` + `RefreshIndicator`, `MultiProvider`, route guard `ensureLoggedIn`, serta penanganan status `401`).
 
 Pada branch `main`, bagian `backend/` sudah berfungsi penuh sedangkan kode Flutter di `mobile/` disediakan dalam bentuk *starter template* bertanda `// TODO` (skor awal `0/100`). Seluruh implementasi dapat diuji secara bertahap menggunakan skrip `validate_quiz.py`.
 
@@ -21,14 +21,15 @@ prep_quiz_3/
 ├── mobile/                   # Aplikasi Flutter (target pengerjaan kuis)
 │   ├── lib/
 │   │   ├── config/           # api_config.dart (penentuan baseUrl lintas platform)
-│   │   ├── models/           # Tugas 4: campus_event.dart (+ hasil build_runner)
+│   │   ├── models/           # Tugas 4: campus_event.dart (+ hasil build_runner *.g.dart)
 │   │   ├── services/         # Tugas 4: api_client.dart & auth_state.dart
-│   │   ├── widgets/          # Tugas 1 & 2: info_card.dart, menu_card.dart, left_drawer.dart
+│   │   ├── widgets/          # Tugas 1 & 2: info_card.dart, item_card.dart, left_drawer.dart, auth_guard.dart
 │   │   ├── screens/          # Tugas 1-5: home, event_list, event_detail, event_form, login
-│   │   └── main.dart
+│   │   └── main.dart         # MultiProvider (ApiClient + AuthState)
 │   ├── test/
 │   │   ├── grader/           # Test suite otomatis per tugas (jangan diubah)
 │   │   └── student_test.dart # Tugas 5: pengujian mandiri mahasiswa
+│   ├── analysis_options.yaml # Pengecualian linter untuk **/*.g.dart
 │   └── pubspec.yaml
 ├── validate_quiz.py          # Auto-grader 100 poin + konversi rubrik 0.0 - 4.0
 └── README.md
@@ -36,16 +37,17 @@ prep_quiz_3/
 
 ### Daftar Endpoint Backend (`/api/v1/`)
 
-| Endpoint                                 | Method                         | Autentikasi                    | Fungsi                                                        |
-| ---------------------------------------- | ------------------------------ | ------------------------------ | ------------------------------------------------------------- |
-| `/api/v1/events/`                      | `GET`                        | Publik                         | Daftar acara; mendukung query `?search=` dan `?category=` |
-| `/api/v1/events/`                      | `POST`                       | `Authorization: Token <key>` | Membuat acara baru (pemilik diset dari user token)            |
-| `/api/v1/events/<uuid:event_id>/`      | `GET`                        | Publik                         | Detail satu acara                                             |
-| `/api/v1/events/<uuid:event_id>/`      | `PUT`, `PATCH`, `DELETE` | Owner / Staff                  | Memperbarui atau menghapus acara milik sendiri                |
-| `/api/v1/events/<uuid:event_id>/rsvp/` | `POST`                       | `Authorization: Token <key>` | Toggle status RSVP pengguna aktif pada acara                  |
-| `/api/v1/auth/token/`                  | `POST`                       | Publik                         | Menukar `username` & `password` dengan DRF Token          |
-| `/api/v1/auth/register/`               | `POST`                       | Publik                         | Mendaftarkan akun baru sekaligus menerbitkan Token            |
-| `/api/v1/auth/me/`                     | `GET`                        | `Authorization: Token <key>` | Memeriksa identitas akun pemegang token                       |
+| Endpoint | Method | Autentikasi | Fungsi |
+|---|---|---|---|
+| `/api/v1/events/` | `GET` | Publik | Daftar acara; mendukung query `?search=` dan `?category=` |
+| `/api/v1/events/` | `POST` | `Authorization: Token <key>` | Membuat acara baru (pemilik diset dari user token) |
+| `/api/v1/events/<uuid:event_id>/` | `GET` | Publik | Detail satu acara |
+| `/api/v1/events/<uuid:event_id>/` | `PUT`, `PATCH`, `DELETE` | Owner / Staff | Memperbarui atau menghapus acara milik sendiri |
+| `/api/v1/events/<uuid:event_id>/rsvp/` | `POST` | `Authorization: Token <key>` | Toggle status RSVP pengguna aktif pada acara |
+| `/api/v1/auth/token/` | `POST` | Publik | Menukar `username` & `password` dengan DRF Token |
+| `/api/v1/auth/logout/` | `POST` | `Authorization: Token <key>` | Mencabut token sesi aktif (`204 No Content`) |
+| `/api/v1/auth/register/` | `POST` | Publik | Mendaftarkan akun baru sekaligus menerbitkan Token |
+| `/api/v1/auth/me/` | `GET` | `Authorization: Token <key>` | Memeriksa identitas akun pemegang token |
 
 ### Akun Demo Lokal (`seed_data`)
 
@@ -97,7 +99,7 @@ Setelah melengkapi model `@JsonSerializable` pada Tugas 4, jalankan generator ko
 dart run build_runner build
 ```
 
-> Catatan: Pada `build_runner >= 2.15`, flag `--delete-conflicting-outputs` sudah dihapus dan akan diabaikan dengan peringatan. Jika kamu memakai versi lebih lama yang masih mensyaratkannya, tambahkan flag tersebut.
+> **Catatan**: Berkas hasil generasi `*.g.dart` dikecualikan di `.gitignore` dan `analysis_options.yaml` (`exclude: ["**/*.g.dart"]`). Pada `build_runner >= 2.15`, flag `--delete-conflicting-outputs` sudah dihapus dan akan diabaikan; tambahkan flag tersebut hanya jika kamu memakai versi yang lebih lama.
 
 Menjalankan aplikasi:
 
@@ -116,7 +118,7 @@ Berkas `lib/config/api_config.dart` sudah otomatis mengarahkan Android Emulator 
 flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000
 ```
 
-### 3. Menjalankan Auto-Grader
+### 3. Menjalankan Auto-Grader & Pemeriksaan Statis
 
 Dari root repositori (`prep_quiz_3/`):
 
@@ -130,6 +132,14 @@ Untuk sekaligus mengecek kesiapan backend DRF (`manage.py check` dan `manage.py 
 python validate_quiz.py --check-backend
 ```
 
+Sebelum mengumpulkan atau membandingkan hasil akhir, pastikan kode Flutter lolos pemeriksaan statis dan format:
+
+```bash
+cd mobile
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+```
+
 ---
 
 ## Deskripsi Soal: 5 Tugas Utama Kuis (Total 100 Poin)
@@ -138,38 +148,41 @@ Cari penanda `// TODO` pada berkas-berkas di dalam `mobile/` dan lengkapi sesuai
 
 ### Tugas 1 — Basic Flutter Widgets (`20 Poin`)
 
-Target berkas: `lib/widgets/info_card.dart`, `lib/widgets/menu_card.dart`, `lib/screens/home_screen.dart`
+Target berkas: `lib/widgets/info_card.dart`, `lib/widgets/item_card.dart`, `lib/screens/home_screen.dart`
 
 1. **`InfoCard` (`StatelessWidget`)**:
    - Menerima `title` dan `content`.
    - Menampilkan keduanya di dalam `Card` yang rapi dan tidak menyebabkan overflow pada layar sempit.
-2. **`MenuCard` (`StatelessWidget`)**:
-   - Menerima `MenuItem item` (`name`, `icon`, `color`, `onTap`).
-   - Saat diketuk (`InkWell.onTap`), tampilkan `SnackBar` bertuliskan `Membuka menu <item.name>` (bersihkan snackbar sebelumnya via `hideCurrentSnackBar()`), lalu panggil `item.onTap?.call()`.
+2. **`ItemHomepage` & `ItemCard` (`StatelessWidget`)**:
+   - `ItemHomepage` menyimpan `name`, `icon`, `color`, dan callback opsional `onTap`.
+   - Saat `ItemCard` diketuk (`InkWell.onTap`), tampilkan `SnackBar` bertuliskan `Kamu telah menekan tombol <item.name>!` (bersihkan snackbar sebelumnya via `hideCurrentSnackBar()`), lalu panggil `item.onTap?.call()`.
 3. **`HomeScreen` (`StatelessWidget`)**:
    - Menampilkan `AppBar` berjudul `'Pacil Event Hub'` dan `drawer: const LeftDrawer()`.
    - Menggunakan `SafeArea` dan `SingleChildScrollView`.
-   - Menampilkan tepat 3 `InfoCard` (`'Nama'`, `'NPM'`, `'Kelas'`) dan 3 `MenuCard` dalam `GridView.count(crossAxisCount: 3, ...)`:
+   - Menampilkan tepat 3 `InfoCard` (`'Nama'`, `'NPM'`, `'Kelas'`) dan 3 `ItemCard` dalam `GridView.count(crossAxisCount: 3, ...)`:
      - `'Daftar Acara'` (navigasi ke `EventListScreen`)
-     - `'Tambah Acara'` (navigasi ke `EventFormScreen`)
+     - `'Tambah Acara'` (dilindungi route guard `ensureLoggedIn(context)` sebelum membuka `EventFormScreen`)
      - `'Masuk'` (navigasi ke `LoginScreen`) atau `'Keluar'` (memanggil `auth.logout()` saat `auth.isLoggedIn` bernilai `true`).
 
 > **Catatan**: Halaman beranda tidak menyimpan state lokal yang berubah sendiri; status login diambil dari `AuthState` lewat `context.watch<AuthState>()`. Oleh karena itu `HomeScreen` cukup dibuat sebagai `StatelessWidget` agar widget tree lebih ringan dan mudah diuji.
 
 ---
 
-### Tugas 2 — Navigation, Drawer, & Event Detail Screen (`20 Poin`)
+### Tugas 2 — Navigation, Drawer, Route Guard, & Detail Screen (`20 Poin`)
 
-Target berkas: `lib/widgets/left_drawer.dart`, `lib/screens/event_detail_screen.dart`
+Target berkas: `lib/widgets/left_drawer.dart`, `lib/widgets/auth_guard.dart`, `lib/screens/event_detail_screen.dart`
 
-1. **`LeftDrawer` (`StatelessWidget`)**:
+1. **`ensureLoggedIn(BuildContext context)` (`lib/widgets/auth_guard.dart`)**:
+   - Mengembalikan `true` langsung jika `context.read<AuthState>().isLoggedIn` sudah bernilai `true`.
+   - Jika belum login, mendorong `LoginScreen` via `Navigator.push<bool>(...)` dan mengembalikan status login setelah kembali (`context.mounted`).
+2. **`LeftDrawer` (`StatelessWidget`)**:
    - Menampilkan `DrawerHeader` berisi judul `'Pacil Event Hub'` dan status akun (`'Akun aktif: <username>'` jika login, atau `'Mode Tamu (Belum Masuk)'` jika belum login).
    - Menyediakan `ListTile` navigasi:
      - `'Beranda'` (`Navigator.pushReplacement` ke `HomeScreen`)
      - `'Daftar Acara'` (`Navigator.pushReplacement` ke `EventListScreen`)
-     - `'Tambah Acara'` (`Navigator.push` ke `EventFormScreen`)
-     - `'Masuk'` atau `'Keluar'` sesuai status `AuthState`.
-2. **`EventDetailScreen` (`StatefulWidget`)**:
+     - `'Tambah Acara'` (menutup drawer, memanggil `ensureLoggedIn`, lalu `Navigator.push` ke `EventFormScreen`)
+     - `'Masuk'` atau `'Keluar'` (memanggil `await context.read<AuthState>().logout()`) sesuai status `AuthState`.
+3. **`EventDetailScreen` (`StatefulWidget`)**:
    - Menampilkan `AppBar` berjudul `'Detail Acara'`.
    - Merender `event.title`, `event.categoryLabel`, `event.organizer`, `event.eventDate`, `event.location`, jumlah peserta dalam format `'$_rsvpCount / ${event.capacity} peserta'`, dan `event.description`.
    - Menampilkan chip `'Unggulan'` hanya ketika `event.isFeatured == true`.
@@ -181,7 +194,7 @@ Target berkas: `lib/widgets/left_drawer.dart`, `lib/screens/event_detail_screen.
 
 Target berkas: `lib/screens/event_form_screen.dart`
 
-1. Bungkus seluruh input dalam widget `Form` menggunakan `GlobalKey<FormState>`.
+1. Bungkus seluruh input dalam widget `Form` menggunakan `GlobalKey<FormState>` dan pasang `drawer: const LeftDrawer()` pada `Scaffold`.
 2. Sediakan field dengan `Key` dan aturan validasi berikut:
    - `Key('field_title')` (`TextFormField`): wajib diisi (`'Judul acara wajib diisi.'`), minimal 3 karakter (`'Judul acara minimal 3 karakter.'`).
    - `Key('field_organizer')` (`TextFormField`): wajib diisi (`'Penyelenggara wajib diisi.'`).
@@ -194,9 +207,10 @@ Target berkas: `lib/screens/event_form_screen.dart`
    - `Key('field_is_featured')` (`SwitchListTile`): menandai acara unggulan.
    - `Key('submit_event_button')` (`ElevatedButton`): tombol `'Simpan Acara'`.
 3. Alur submit saat validasi lolos:
-   - Jika `!auth.isLoggedIn`, tampilkan `SnackBar` peringatan dan arahkan pengguna ke `LoginScreen` tanpa mengirim `POST` ke API.
-   - Jika sudah login, kirim payload snake_case (`event_date`, `registration_url`, `is_featured`, dst.) melalui `auth.apiClient.createEvent(payload, token: auth.token!)`.
-   - Setelah sukses, matikan loading indicator lalu tampilkan `AlertDialog` berjudul `'Acara Berhasil Dibuat'` yang merangkum data acara beserta tombol `'Tutup'`.
+   - Jika `!auth.isLoggedIn`, tampilkan `SnackBar` peringatan dan panggil `ensureLoggedIn(context)` tanpa mengirim `POST` ke API.
+   - Jika sudah login, buat objek `CampusEvent` bertipe (tanpa `id`) dan kirim melalui `context.read<ApiClient>().createEvent(newEvent, token: auth.token!)`.
+   - Jika server mengembalikan `ApiException` berstatus `401`, hapus sesi via `await auth.logout()`, tampilkan `SnackBar` `'Sesi telah berakhir. Silakan masuk kembali.'`, lalu panggil `await ensureLoggedIn(context)`.
+   - Setelah sukses (`201 Created`), matikan loading indicator lalu tampilkan `AlertDialog` berjudul `'Acara Berhasil Dibuat'` yang merangkum data acara beserta tombol `'Tutup'`.
 
 > **Catatan**: Jangan membiarkan `DateTime.tryParse('2026-02-31')` lolos begitu saja karena parser standar Dart menggesernya ke bulan Maret. Verifikasi ulang `parsed.year == year && parsed.month == month && parsed.day == day`. Selain itu, selalu cek `Navigator.canPop(context)` sebelum memanggil `Navigator.pop` agar screen tetap aman ketika dibuka sebagai root widget pada test.
 
@@ -208,16 +222,19 @@ Target berkas: `lib/models/campus_event.dart`, `lib/services/api_client.dart`, `
 
 1. **`CampusEvent`**:
    - Anotasikan dengan `@JsonSerializable(fieldRename: FieldRename.snake)` dan daftarkan `part 'campus_event.g.dart';`.
+   - Jadikan `id` bertipe `String?` dengan anotasi `@JsonKey(includeToJson: false)`. Tandai pula field read-only milik server (`ownerUsername`, `rsvpCount`, `isRsvped`, `createdAt`) dengan `includeToJson: false` agar `toJson()` tidak mengirim field read-only saat `POST`.
    - Implementasikan `factory CampusEvent.fromJson(...)`, `Map<String, dynamic> toJson()`, serta getter `categoryLabel`.
    - Jalankan `dart run build_runner build` untuk menghasilkan `lib/models/campus_event.g.dart`.
 2. **`ApiClient`**:
    - `fetchEvents({String? search, String? category, String? token})`: `GET /api/v1/events/` dengan query parameter opsional `search` dan `category` (abaikan jika `'all'`), serta header `Authorization: Token <token>` bila tersedia.
-   - `createEvent(Map<String, dynamic> payload, {required String token})`: `POST /api/v1/events/` dengan `Content-Type: application/json` dan `Authorization: Token <token>`.
+   - `createEvent(CampusEvent event, {required String token})`: `POST /api/v1/events/` mengirim `jsonEncode(event.toJson())` dengan `Content-Type: application/json; charset=UTF-8` dan `Authorization: Token <token>`.
    - `toggleRsvp(String eventId, {required String token})`: `POST /api/v1/events/$eventId/rsvp/` mengembalikan `RsvpResult`.
    - `obtainToken({required String username, required String password})`: `POST /api/v1/auth/token/` mengembalikan `AuthTokenResult`, atau melempar `ApiException` jika gagal.
+   - `logout({required String token})`: `POST /api/v1/auth/logout/` dengan `Authorization: Token <token>` untuk mencabut token (`204 No Content`).
 3. **`AuthState` (`ChangeNotifier`)**:
-   - `login(...)` memanggil `apiClient.obtainToken(...)`, menyimpan `_token` dan `_username`, lalu memanggil `notifyListeners()`.
-   - `logout()` mengosongkan token/username dan memanggil `notifyListeners()`.
+   - Menerima `ApiClient` melalui konstruktor `AuthState(this._apiClient, {String? initialToken, String? initialUsername})` (disediakan lewat `MultiProvider` pada `main.dart`).
+   - `login(...)` memanggil `_apiClient.obtainToken(...)`, menyimpan `_token` dan `_username`, lalu memanggil `notifyListeners()`.
+   - `logout()` memanggil `_apiClient.logout(token: currentToken)` di dalam blok `try / on ApiException / finally` agar sesi lokal tetap dibersihkan meskipun token sudah dicabut di server.
 4. **`LoginScreen`**:
    - Form dengan `Key('login_username')`, `Key('login_password')`, dan `Key('login_submit_button')`.
    - Memvalidasi input tidak kosong, memanggil `context.read<AuthState>().login(...)`, menampilkan `SnackBar` pesan error bila `ApiException` terjadi, dan menutup halaman jika berhasil.
@@ -229,17 +246,17 @@ Target berkas: `lib/models/campus_event.dart`, `lib/services/api_client.dart`, `
 Target berkas: `lib/screens/event_list_screen.dart` + `lib/screens/event_detail_screen.dart` (`15 Poin`), `test/student_test.dart` (`5 Poin`)
 
 1. **`EventListScreen`**:
-   - Inisialisasi `Future<List<CampusEvent>> _eventsFuture` di `initState()` (bukan di dalam `build()`).
+   - Inisialisasi `Future<List<CampusEvent>> _eventsFuture` di `initState()` (bukan di dalam `build()`) menggunakan `context.read<ApiClient>()`.
    - Tangani seluruh state `FutureBuilder`:
      - Loading (`ConnectionState.waiting`): tampilkan `CircularProgressIndicator`.
      - Error (`snapshot.hasError`): tampilkan pesan error dan tombol `Key('retry_button')` bertuliskan `'Coba Lagi'` untuk memuat ulang.
      - Kosong (`events.isEmpty`): bungkus dalam `RefreshIndicator` dan tampilkan teks `'Belum ada acara yang ditemukan.'`.
      - Terisi: bungkus `ListView.builder` dalam `RefreshIndicator`; mengetuk kartu membuka `EventDetailScreen` dan menyegarkan daftar saat kembali.
-   - Sediakan `TextField(key: const Key('search_events_field'))` dan chip kategori untuk memicu pemuatan ulang ke API, serta `FloatingActionButton(key: const Key('fab_add_event'))` ke `EventFormScreen`.
+   - Sediakan `TextField(key: const Key('search_events_field'))` dan chip kategori untuk memicu pemuatan ulang ke API, serta `FloatingActionButton(key: const Key('fab_add_event'))` yang dilindungi `ensureLoggedIn(context)` menuju `EventFormScreen`.
 2. **Tombol RSVP di `EventDetailScreen`**:
    - `ElevatedButton.icon(key: const Key('rsvp_button'))` menampilkan `'Daftar RSVP'` atau `'Batalkan RSVP'`.
-   - Jika tamu belum login menekan tombol, tampilkan `SnackBar` dan arahkan ke `LoginScreen`.
-   - Jika sudah login, panggil `auth.apiClient.toggleRsvp(...)` dan perbarui `_isRsvped` serta `_rsvpCount` dengan menjaga pengecekan `if (!mounted) return;` setelah `await`.
+   - Jika tamu belum login menekan tombol, tampilkan `SnackBar` dan panggil `ensureLoggedIn(context)`.
+   - Jika sudah login, panggil `context.read<ApiClient>().toggleRsvp(...)`, tangani `401` dengan membersihkan sesi + `ensureLoggedIn(context)`, serta perbarui `_isRsvped` dan `_rsvpCount` dengan pengecekan `if (!mounted) return;`.
 3. **Pengujian Mandiri (`test/student_test.dart`)**:
    - Tulis minimal 2 test bermakna: pengujian unit `CampusEvent.fromJson` (termasuk field opsional bernilai `null`) dan pengujian widget validasi `EventFormScreen`.
 
@@ -251,14 +268,14 @@ Target berkas: `lib/screens/event_list_screen.dart` + `lib/screens/event_detail_
 
 Penilaian mengikuti standar rubrik mata kuliah PBP Fasilkom UI (skala `0.0` hingga `4.0`) yang dipetakan dari hasil auto-grader `validate_quiz.py`:
 
-| Skor Auto-Grader          | Skala PBP     | Kategori                      | Deskripsi Kriteria (Konteks Flutter & DRF)                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------- | ------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `100` *(+ inisiatif)* | **4.0** | **Exceeds Expectation** | Seluruh spesifikasi diimplementasikan sempurna, lolos `flutter analyze` tanpa isu, plus menunjukkan inisiatif rekayasa perangkat lunak bernilai tambah: pengujian mandiri menyeluruh dengan skenario negatif/edge case (`test/student_test.dart`), validasi input defensif (mis. validasi kalender riil & URL), penanganan `mounted` yang aman, serta UI/UX dan aksesibilitas yang rapi. *Pemberian nilai 4.0 bergantung pada tinjauan penilai.* |
-| `85 – 100`             | **3.5** | **Expected**            | Memenuhi seluruh kriteria dan instruksi secara akurat tanpa bug berarti. Seluruh widget dasar, navigasi, form, serialisasi `json_serializable`, integrasi API `GET`/`POST`, autentikasi token, serta unit/widget test berjalan dengan baik.                                                                                                                                                                                                        |
-| `70 – 84`              | **3.0** | **Good**                | Memenuhi standar fungsional utama, namun masih terdapat bug minor, penanganan edge case (seperti empty/error/retry state atau validasi lanjutan) yang belum lengkap, atau struktur kode yang kurang rapi.                                                                                                                                                                                                                                                |
-| `45 – 69`              | **2.0** | **Fair**                | Terimplementasi sebagian. Beberapa fitur mengalami error saat navigasi, validasi form bermasalah, atau terjadi ketidaksesuaian parsing JSON dan manajemen state autentikasi.                                                                                                                                                                                                                                                                             |
-| `1 – 44`               | **1.0** | **Poor**                | Pekerjaan tidak lengkap. Aplikasi gagal berjalan atau gagal mengimplementasikan mayoritas komponen kuis.                                                                                                                                                                                                                                                                                                                                                 |
-| `0`                     | **0.0** | **Failed**              | Tidak dikerjakan atau tidak bisa dijalankan sama sekali.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Skor Auto-Grader | Skala PBP | Kategori | Deskripsi Kriteria (Konteks Flutter & DRF) |
+|---|---|---|---|
+| `100` *(+ inisiatif)* | **4.0** | **Exceeds Expectation** | Seluruh spesifikasi diimplementasikan sempurna, lolos `dart format --output=none --set-exit-if-changed lib test` dan `flutter analyze` tanpa isu, plus menunjukkan inisiatif rekayasa perangkat lunak bernilai tambah: pengujian mandiri menyeluruh dengan skenario negatif/edge case (`test/student_test.dart`), validasi input defensif (mis. validasi kalender riil & URL), penanganan `401` dan `mounted` yang aman, serta UI/UX rapi. *Pemberian nilai 4.0 bergantung pada tinjauan penilai.* |
+| `85 – 100` | **3.5** | **Expected** | Memenuhi seluruh kriteria dan instruksi secara akurat tanpa bug berarti. Seluruh widget dasar, navigasi, route guard, form, serialisasi `json_serializable`, integrasi API `GET`/`POST`, autentikasi token + logout, serta unit/widget test berjalan dengan baik. |
+| `70 – 84` | **3.0** | **Good** | Memenuhi standar fungsional utama, namun masih terdapat bug minor, penanganan edge case (seperti empty/error/retry state atau validasi lanjutan) yang belum lengkap, atau struktur kode yang kurang rapi. |
+| `45 – 69` | **2.0** | **Fair** | Terimplementasi sebagian. Beberapa fitur mengalami error saat navigasi, validasi form bermasalah, atau terjadi ketidaksesuaian parsing JSON dan manajemen state autentikasi. |
+| `1 – 44` | **1.0** | **Poor** | Pekerjaan tidak lengkap. Aplikasi gagal berjalan atau gagal mengimplementasikan mayoritas komponen kuis. |
+| `0` | **0.0** | **Failed** | Tidak dikerjakan atau tidak bisa dijalankan sama sekali. |
 
 ---
 
@@ -282,11 +299,7 @@ class InfoCard extends StatelessWidget {
   final String title;
   final String content;
 
-  const InfoCard({
-    super.key,
-    required this.title,
-    required this.content,
-  });
+  const InfoCard({super.key, required this.title, required this.content});
 
   @override
   Widget build(BuildContext context) {
@@ -325,18 +338,18 @@ class InfoCard extends StatelessWidget {
 }
 ```
 
-### 2. `mobile/lib/widgets/menu_card.dart`
+### 2. `mobile/lib/widgets/item_card.dart`
 
 ```dart
 import 'package:flutter/material.dart';
 
-class MenuItem {
+class ItemHomepage {
   final String name;
   final IconData icon;
   final Color color;
   final VoidCallback? onTap;
 
-  const MenuItem({
+  const ItemHomepage({
     required this.name,
     required this.icon,
     required this.color,
@@ -344,10 +357,10 @@ class MenuItem {
   });
 }
 
-class MenuCard extends StatelessWidget {
-  final MenuItem item;
+class ItemCard extends StatelessWidget {
+  final ItemHomepage item;
 
-  const MenuCard({super.key, required this.item});
+  const ItemCard({super.key, required this.item});
 
   @override
   Widget build(BuildContext context) {
@@ -361,7 +374,9 @@ class MenuCard extends StatelessWidget {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
-              SnackBar(content: Text('Membuka menu ${item.name}')),
+              SnackBar(
+                content: Text('Kamu telah menekan tombol ${item.name}!'),
+              ),
             );
           item.onTap?.call();
         },
@@ -392,7 +407,34 @@ class MenuCard extends StatelessWidget {
 }
 ```
 
-### 3. `mobile/lib/widgets/left_drawer.dart`
+### 3. `mobile/lib/widgets/auth_guard.dart`
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:pacil_event_hub/screens/login_screen.dart';
+import 'package:pacil_event_hub/services/auth_state.dart';
+import 'package:provider/provider.dart';
+
+/// Memastikan pengguna terautentikasi sebelum membuka halaman atau aksi tulis.
+/// Mengarahkan pengguna ke [LoginScreen] apabila belum masuk.
+Future<bool> ensureLoggedIn(BuildContext context) async {
+  final auth = context.read<AuthState>();
+  if (auth.isLoggedIn) {
+    return true;
+  }
+
+  final loggedIn = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(builder: (_) => const LoginScreen()),
+  );
+  if (!context.mounted) {
+    return false;
+  }
+  return (loggedIn ?? false) && context.read<AuthState>().isLoggedIn;
+}
+```
+
+### 4. `mobile/lib/widgets/left_drawer.dart`
 
 ```dart
 import 'package:flutter/material.dart';
@@ -401,6 +443,7 @@ import 'package:pacil_event_hub/screens/event_list_screen.dart';
 import 'package:pacil_event_hub/screens/home_screen.dart';
 import 'package:pacil_event_hub/screens/login_screen.dart';
 import 'package:pacil_event_hub/services/auth_state.dart';
+import 'package:pacil_event_hub/widgets/auth_guard.dart';
 import 'package:provider/provider.dart';
 
 class LeftDrawer extends StatelessWidget {
@@ -434,10 +477,7 @@ class LeftDrawer extends StatelessWidget {
                   auth.isLoggedIn
                       ? 'Akun aktif: ${auth.username}'
                       : 'Mode Tamu (Belum Masuk)',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13,
-                  ),
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
                 ),
               ],
             ),
@@ -467,10 +507,14 @@ class LeftDrawer extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.add_circle_outline),
             title: const Text('Tambah Acara'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
+            onTap: () async {
+              final navigator = Navigator.of(context);
+              navigator.pop();
+              final canProceed = await ensureLoggedIn(navigator.context);
+              if (!canProceed || !navigator.mounted) {
+                return;
+              }
+              await navigator.push(
                 MaterialPageRoute(builder: (_) => const EventFormScreen()),
               );
             },
@@ -480,10 +524,14 @@ class LeftDrawer extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.logout),
               title: const Text('Keluar'),
-              onTap: () {
-                auth.logout();
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context)
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                final messenger = ScaffoldMessenger.of(context);
+                await context.read<AuthState>().logout();
+                if (navigator.mounted) {
+                  navigator.pop();
+                }
+                messenger
                   ..hideCurrentSnackBar()
                   ..showSnackBar(
                     const SnackBar(content: Text('Berhasil keluar dari akun.')),
@@ -509,7 +557,7 @@ class LeftDrawer extends StatelessWidget {
 }
 ```
 
-### 4. `mobile/lib/screens/home_screen.dart`
+### 5. `mobile/lib/screens/home_screen.dart`
 
 ```dart
 import 'package:flutter/material.dart';
@@ -517,9 +565,10 @@ import 'package:pacil_event_hub/screens/event_form_screen.dart';
 import 'package:pacil_event_hub/screens/event_list_screen.dart';
 import 'package:pacil_event_hub/screens/login_screen.dart';
 import 'package:pacil_event_hub/services/auth_state.dart';
+import 'package:pacil_event_hub/widgets/auth_guard.dart';
 import 'package:pacil_event_hub/widgets/info_card.dart';
+import 'package:pacil_event_hub/widgets/item_card.dart';
 import 'package:pacil_event_hub/widgets/left_drawer.dart';
-import 'package:pacil_event_hub/widgets/menu_card.dart';
 import 'package:provider/provider.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -539,8 +588,8 @@ class HomeScreen extends StatelessWidget {
     final auth = context.watch<AuthState>();
     final theme = Theme.of(context);
 
-    final items = <MenuItem>[
-      MenuItem(
+    final items = <ItemHomepage>[
+      ItemHomepage(
         name: 'Daftar Acara',
         icon: Icons.event_note,
         color: const Color(0xFF1E3A5F),
@@ -551,11 +600,15 @@ class HomeScreen extends StatelessWidget {
           );
         },
       ),
-      MenuItem(
+      ItemHomepage(
         name: 'Tambah Acara',
         icon: Icons.add_box_outlined,
         color: const Color(0xFF2B6CB0),
-        onTap: () {
+        onTap: () async {
+          if (!await ensureLoggedIn(context)) {
+            return;
+          }
+          if (!context.mounted) return;
           Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const EventFormScreen()),
@@ -563,14 +616,16 @@ class HomeScreen extends StatelessWidget {
         },
       ),
       if (auth.isLoggedIn)
-        MenuItem(
+        ItemHomepage(
           name: 'Keluar',
           icon: Icons.logout,
           color: const Color(0xFFC53030),
-          onTap: () => auth.logout(),
+          onTap: () async {
+            await context.read<AuthState>().logout();
+          },
         )
       else
-        MenuItem(
+        ItemHomepage(
           name: 'Masuk',
           icon: Icons.login,
           color: const Color(0xFF2F855A),
@@ -650,7 +705,7 @@ class HomeScreen extends StatelessWidget {
                 childAspectRatio: 0.92,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                children: items.map((item) => MenuCard(item: item)).toList(),
+                children: items.map((item) => ItemCard(item: item)).toList(),
               ),
             ],
           ),
@@ -661,7 +716,7 @@ class HomeScreen extends StatelessWidget {
 }
 ```
 
-### 5. `mobile/lib/models/campus_event.dart`
+### 6. `mobile/lib/models/campus_event.dart`
 
 ```dart
 import 'package:json_annotation/json_annotation.dart';
@@ -670,7 +725,9 @@ part 'campus_event.g.dart';
 
 @JsonSerializable(fieldRename: FieldRename.snake)
 class CampusEvent {
-  final String id;
+  @JsonKey(includeToJson: false)
+  final String? id;
+
   final String title;
   final String organizer;
   final String category;
@@ -683,19 +740,20 @@ class CampusEvent {
   @JsonKey(defaultValue: false)
   final bool isFeatured;
 
-  @JsonKey(defaultValue: '')
+  @JsonKey(defaultValue: '', includeToJson: false)
   final String ownerUsername;
 
-  @JsonKey(defaultValue: 0)
+  @JsonKey(defaultValue: 0, includeToJson: false)
   final int rsvpCount;
 
-  @JsonKey(defaultValue: false)
+  @JsonKey(defaultValue: false, includeToJson: false)
   final bool isRsvped;
 
+  @JsonKey(includeToJson: false)
   final String? createdAt;
 
   const CampusEvent({
-    required this.id,
+    this.id,
     required this.title,
     required this.organizer,
     required this.category,
@@ -737,7 +795,7 @@ class CampusEvent {
 
 Setelah menyimpan file ini, jalankan `dart run build_runner build` dari direktori `mobile/` untuk membentuk `lib/models/campus_event.g.dart`.
 
-### 6. `mobile/lib/services/api_client.dart`
+### 7. `mobile/lib/services/api_client.dart`
 
 ```dart
 import 'dart:convert';
@@ -790,7 +848,7 @@ class ApiClient {
   Map<String, String> _headers({String? token, bool jsonBody = false}) {
     final headers = <String, String>{'Accept': 'application/json'};
     if (jsonBody) {
-      headers['Content-Type'] = 'application/json';
+      headers['Content-Type'] = 'application/json; charset=UTF-8';
     }
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Token $token';
@@ -840,13 +898,13 @@ class ApiClient {
   }
 
   Future<CampusEvent> createEvent(
-    Map<String, dynamic> payload, {
+    CampusEvent event, {
     required String token,
   }) async {
     final response = await _httpClient.post(
       _buildUri('/api/v1/events/'),
       headers: _headers(token: token, jsonBody: true),
-      body: jsonEncode(payload),
+      body: jsonEncode(event.toJson()),
     );
 
     if (response.statusCode != 201 && response.statusCode != 200) {
@@ -866,10 +924,7 @@ class ApiClient {
     return CampusEvent.fromJson(decoded);
   }
 
-  Future<RsvpResult> toggleRsvp(
-    String eventId, {
-    required String token,
-  }) async {
+  Future<RsvpResult> toggleRsvp(String eventId, {required String token}) async {
     final response = await _httpClient.post(
       _buildUri('/api/v1/events/$eventId/rsvp/'),
       headers: _headers(token: token),
@@ -929,6 +984,23 @@ class ApiClient {
     );
   }
 
+  Future<void> logout({required String token}) async {
+    final response = await _httpClient.post(
+      _buildUri('/api/v1/auth/logout/'),
+      headers: _headers(token: token),
+    );
+
+    if (response.statusCode != 204 && response.statusCode != 200) {
+      throw ApiException(
+        _extractErrorMessage(
+          response.body,
+          fallback: 'Gagal mencabut token sesi (${response.statusCode}).',
+        ),
+        statusCode: response.statusCode,
+      );
+    }
+  }
+
   String _extractErrorMessage(String body, {required String fallback}) {
     if (body.trim().isEmpty) {
       return fallback;
@@ -958,18 +1030,20 @@ class ApiClient {
 }
 ```
 
-### 7. `mobile/lib/services/auth_state.dart`
+### 8. `mobile/lib/services/auth_state.dart`
 
 ```dart
 import 'package:flutter/foundation.dart';
 import 'package:pacil_event_hub/services/api_client.dart';
 
 class AuthState extends ChangeNotifier {
-  final ApiClient apiClient;
+  final ApiClient _apiClient;
   String? _token;
   String? _username;
 
-  AuthState({ApiClient? apiClient}) : apiClient = apiClient ?? ApiClient();
+  AuthState(this._apiClient, {String? initialToken, String? initialUsername})
+    : _token = initialToken,
+      _username = initialUsername;
 
   String? get token => _token;
   String? get username => _username;
@@ -979,7 +1053,7 @@ class AuthState extends ChangeNotifier {
     required String username,
     required String password,
   }) async {
-    final result = await apiClient.obtainToken(
+    final result = await _apiClient.obtainToken(
       username: username,
       password: password,
     );
@@ -988,15 +1062,29 @@ class AuthState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void logout() {
-    _token = null;
-    _username = null;
-    notifyListeners();
+  Future<void> logout() async {
+    final currentToken = _token;
+    if (currentToken == null || currentToken.isEmpty) {
+      _token = null;
+      _username = null;
+      notifyListeners();
+      return;
+    }
+
+    try {
+      await _apiClient.logout(token: currentToken);
+    } on ApiException {
+      // Tetap hapus sesi lokal meskipun token sudah kedaluwarsa di server.
+    } finally {
+      _token = null;
+      _username = null;
+      notifyListeners();
+    }
   }
 }
 ```
 
-### 8. `mobile/lib/screens/login_screen.dart`
+### 9. `mobile/lib/screens/login_screen.dart`
 
 ```dart
 import 'package:flutter/material.dart';
@@ -1167,8 +1255,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         SizedBox(height: 4),
-                        Text('• Mahasiswa: burhan / pbp2026!'),
-                        Text('• Asdos: asdos / asdos2026!'),
+                        Text('• burhan / pbp2026!'),
                       ],
                     ),
                   ),
@@ -1183,14 +1270,15 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 ```
 
-### 9. `mobile/lib/screens/event_form_screen.dart`
+### 10. `mobile/lib/screens/event_form_screen.dart`
 
 ```dart
 import 'package:flutter/material.dart';
 import 'package:pacil_event_hub/models/campus_event.dart';
-import 'package:pacil_event_hub/screens/login_screen.dart';
 import 'package:pacil_event_hub/services/api_client.dart';
 import 'package:pacil_event_hub/services/auth_state.dart';
+import 'package:pacil_event_hub/widgets/auth_guard.dart';
+import 'package:pacil_event_hub/widgets/left_drawer.dart';
 import 'package:provider/provider.dart';
 
 class EventFormScreen extends StatefulWidget {
@@ -1273,22 +1361,24 @@ class _EventFormScreenState extends State<EventFormScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Acara Berhasil Dibuat'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Judul: ${created.title}'),
-            const SizedBox(height: 4),
-            Text('Penyelenggara: ${created.organizer}'),
-            const SizedBox(height: 4),
-            Text('Kategori: ${created.categoryLabel}'),
-            const SizedBox(height: 4),
-            Text('Tanggal: ${created.eventDate}'),
-            const SizedBox(height: 4),
-            Text('Lokasi: ${created.location}'),
-            const SizedBox(height: 4),
-            Text('Kapasitas: ${created.capacity} peserta'),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Judul: ${created.title}'),
+              const SizedBox(height: 4),
+              Text('Penyelenggara: ${created.organizer}'),
+              const SizedBox(height: 4),
+              Text('Kategori: ${created.categoryLabel}'),
+              const SizedBox(height: 4),
+              Text('Tanggal: ${created.eventDate}'),
+              const SizedBox(height: 4),
+              Text('Lokasi: ${created.location}'),
+              const SizedBox(height: 4),
+              Text('Kapasitas: ${created.capacity} peserta'),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -1306,6 +1396,8 @@ class _EventFormScreenState extends State<EventFormScreen> {
     }
 
     final auth = context.read<AuthState>();
+    final apiClient = context.read<ApiClient>();
+
     if (!auth.isLoggedIn) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -1314,32 +1406,26 @@ class _EventFormScreenState extends State<EventFormScreen> {
             content: Text('Silakan masuk terlebih dahulu untuk membuat acara.'),
           ),
         );
-      await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      await ensureLoggedIn(context);
       return;
     }
 
     final registrationUrl = _urlController.text.trim();
-    final payload = <String, dynamic>{
-      'title': _titleController.text.trim(),
-      'organizer': _organizerController.text.trim(),
-      'category': _selectedCategory,
-      'location': _locationController.text.trim(),
-      'event_date': _dateController.text.trim(),
-      'capacity': int.parse(_capacityController.text.trim()),
-      'description': _descriptionController.text.trim(),
-      'registration_url': registrationUrl.isEmpty ? null : registrationUrl,
-      'is_featured': _isFeatured,
-    };
+    final newEvent = CampusEvent(
+      title: _titleController.text.trim(),
+      organizer: _organizerController.text.trim(),
+      category: _selectedCategory,
+      location: _locationController.text.trim(),
+      eventDate: _dateController.text.trim(),
+      capacity: int.parse(_capacityController.text.trim()),
+      description: _descriptionController.text.trim(),
+      registrationUrl: registrationUrl.isEmpty ? null : registrationUrl,
+      isFeatured: _isFeatured,
+    );
 
     setState(() => _isSubmitting = true);
     try {
-      final created = await auth.apiClient.createEvent(
-        payload,
-        token: auth.token!,
-      );
+      final created = await apiClient.createEvent(newEvent, token: auth.token!);
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       await _showSummaryDialog(created);
@@ -1349,6 +1435,20 @@ class _EventFormScreenState extends State<EventFormScreen> {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      if (e.statusCode == 401) {
+        await auth.logout();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Sesi telah berakhir. Silakan masuk kembali.'),
+            ),
+          );
+        await ensureLoggedIn(context);
+        return;
+      }
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(e.message)));
@@ -1357,9 +1457,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('Gagal mengirim data acara ke server.'),
-          ),
+          const SnackBar(content: Text('Gagal mengirim data acara ke server.')),
         );
     } finally {
       if (mounted && _isSubmitting) {
@@ -1372,6 +1470,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Tambah Acara Baru')),
+      drawer: const LeftDrawer(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -1567,7 +1666,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
 }
 ```
 
-### 10. `mobile/lib/screens/event_list_screen.dart`
+### 11. `mobile/lib/screens/event_list_screen.dart`
 
 ```dart
 import 'package:flutter/material.dart';
@@ -1576,6 +1675,7 @@ import 'package:pacil_event_hub/screens/event_detail_screen.dart';
 import 'package:pacil_event_hub/screens/event_form_screen.dart';
 import 'package:pacil_event_hub/services/api_client.dart';
 import 'package:pacil_event_hub/services/auth_state.dart';
+import 'package:pacil_event_hub/widgets/auth_guard.dart';
 import 'package:pacil_event_hub/widgets/left_drawer.dart';
 import 'package:provider/provider.dart';
 
@@ -1612,8 +1712,9 @@ class _EventListScreenState extends State<EventListScreen> {
   }
 
   Future<List<CampusEvent>> _fetchEvents() {
+    final apiClient = context.read<ApiClient>();
     final auth = context.read<AuthState>();
-    return auth.apiClient.fetchEvents(
+    return apiClient.fetchEvents(
       search: _searchController.text,
       category: _selectedCategory == 'all' ? null : _selectedCategory,
       token: auth.token,
@@ -1649,6 +1750,10 @@ class _EventListScreenState extends State<EventListScreen> {
         key: const Key('fab_add_event'),
         tooltip: 'Tambah Acara',
         onPressed: () async {
+          if (!await ensureLoggedIn(context)) {
+            return;
+          }
+          if (!context.mounted) return;
           final created = await Navigator.push<bool>(
             context,
             MaterialPageRoute(builder: (_) => const EventFormScreen()),
@@ -1906,14 +2011,14 @@ class _EventListScreenState extends State<EventListScreen> {
 }
 ```
 
-### 11. `mobile/lib/screens/event_detail_screen.dart`
+### 12. `mobile/lib/screens/event_detail_screen.dart`
 
 ```dart
 import 'package:flutter/material.dart';
 import 'package:pacil_event_hub/models/campus_event.dart';
-import 'package:pacil_event_hub/screens/login_screen.dart';
 import 'package:pacil_event_hub/services/api_client.dart';
 import 'package:pacil_event_hub/services/auth_state.dart';
+import 'package:pacil_event_hub/widgets/auth_guard.dart';
 import 'package:provider/provider.dart';
 
 class EventDetailScreen extends StatefulWidget {
@@ -1939,6 +2044,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   Future<void> _handleToggleRsvp() async {
     final auth = context.read<AuthState>();
+    final apiClient = context.read<ApiClient>();
+
     if (!auth.isLoggedIn) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -1947,19 +2054,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             content: Text('Silakan masuk terlebih dahulu untuk RSVP.'),
           ),
         );
-      await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      await ensureLoggedIn(context);
+      return;
+    }
+
+    final eventId = widget.event.id;
+    if (eventId == null || eventId.isEmpty) {
       return;
     }
 
     setState(() => _isUpdatingRsvp = true);
     try {
-      final result = await auth.apiClient.toggleRsvp(
-        widget.event.id,
-        token: auth.token!,
-      );
+      final result = await apiClient.toggleRsvp(eventId, token: auth.token!);
       if (!mounted) return;
       setState(() {
         _isRsvped = result.isRsvped;
@@ -1978,6 +2084,19 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         );
     } on ApiException catch (e) {
       if (!mounted) return;
+      if (e.statusCode == 401) {
+        await auth.logout();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Sesi telah berakhir. Silakan masuk kembali.'),
+            ),
+          );
+        await ensureLoggedIn(context);
+        return;
+      }
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(e.message)));
@@ -1986,7 +2105,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('Gagal memproses RSVP. Coba lagi nanti.')),
+          const SnackBar(
+            content: Text('Gagal memproses RSVP. Coba lagi nanti.'),
+          ),
         );
     } finally {
       if (mounted) {
@@ -2158,68 +2279,80 @@ class _MetaRow extends StatelessWidget {
 }
 ```
 
-### 12. `mobile/test/student_test.dart`
+### 13. `mobile/test/student_test.dart`
 
 ```dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pacil_event_hub/models/campus_event.dart';
 import 'package:pacil_event_hub/screens/event_form_screen.dart';
+import 'package:pacil_event_hub/services/api_client.dart';
 import 'package:pacil_event_hub/services/auth_state.dart';
 import 'package:provider/provider.dart';
 
 void main() {
   group('Pengujian Mandiri Mahasiswa', () {
-    test('CampusEvent.fromJson menangani field opsional bernilai null dengan aman', () {
-      final json = <String, dynamic>{
-        'id': '22222222-2222-4222-8222-222222222222',
-        'title': 'Klinik Kode Basdat',
-        'organizer': 'Asdos Basdat',
-        'category': 'asistensi',
-        'location': 'Lab 1103',
-        'event_date': '2026-12-18',
-        'capacity': 45,
-        'description': 'Pendalaman query SQL kompleks dan normalisasi.',
-        'registration_url': null,
-      };
+    test(
+      'CampusEvent.fromJson menangani field opsional bernilai null dengan aman',
+      () {
+        final json = <String, dynamic>{
+          'id': '22222222-2222-4222-8222-222222222222',
+          'title': 'Klinik Kode Basdat',
+          'organizer': 'Asdos Basdat',
+          'category': 'asistensi',
+          'location': 'Lab 1103',
+          'event_date': '2026-12-18',
+          'capacity': 45,
+          'description': 'Pendalaman query SQL kompleks dan normalisasi.',
+          'registration_url': null,
+        };
 
-      final event = CampusEvent.fromJson(json);
+        final event = CampusEvent.fromJson(json);
 
-      expect(event.id, '22222222-2222-4222-8222-222222222222');
-      expect(event.registrationUrl, isNull);
-      expect(event.isFeatured, isFalse);
-      expect(event.rsvpCount, 0);
-      expect(event.categoryLabel, 'Asistensi');
-    });
+        expect(event.id, '22222222-2222-4222-8222-222222222222');
+        expect(event.registrationUrl, isNull);
+        expect(event.isFeatured, isFalse);
+        expect(event.rsvpCount, 0);
+        expect(event.categoryLabel, 'Asistensi');
+      },
+    );
 
-    testWidgets('EventFormScreen menampilkan pesan validasi saat form kosong dikirim', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        ChangeNotifierProvider<AuthState>(
-          create: (_) => AuthState(),
-          child: const MaterialApp(home: EventFormScreen()),
-        ),
-      );
+    testWidgets(
+      'EventFormScreen menampilkan pesan validasi saat form kosong dikirim',
+      (tester) async {
+        final apiClient = ApiClient(baseUrl: 'http://test.local');
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              Provider<ApiClient>.value(value: apiClient),
+              ChangeNotifierProvider<AuthState>(
+                create: (_) => AuthState(apiClient),
+              ),
+            ],
+            child: const MaterialApp(home: EventFormScreen()),
+          ),
+        );
 
-      final submitButton = find.byKey(const Key('submit_event_button'));
-      await tester.ensureVisible(submitButton);
-      await tester.tap(submitButton);
-      await tester.pump();
+        final submitButton = find.byKey(const Key('submit_event_button'));
+        await tester.ensureVisible(submitButton);
+        await tester.tap(submitButton);
+        await tester.pump();
 
-      expect(find.text('Judul acara wajib diisi.'), findsOneWidget);
-      expect(find.text('Penyelenggara wajib diisi.'), findsOneWidget);
-      expect(find.text('Deskripsi acara wajib diisi.'), findsOneWidget);
-    });
+        expect(find.text('Judul acara wajib diisi.'), findsOneWidget);
+        expect(find.text('Penyelenggara wajib diisi.'), findsOneWidget);
+        expect(find.text('Deskripsi acara wajib diisi.'), findsOneWidget);
+      },
+    );
   });
 }
 ```
 
-### 13. Verifikasi Akhir
+### 14. Verifikasi Akhir
 
 ```bash
 cd mobile
 dart run build_runner build
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 

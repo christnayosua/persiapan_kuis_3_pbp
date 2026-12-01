@@ -50,12 +50,12 @@ class SuiteResult:
 
 SUITES: tuple[SuiteSpec, ...] = (
     SuiteSpec(
-        label="Tugas 1: Basic Flutter Widgets (InfoCard, MenuCard, HomeScreen)",
+        label="Tugas 1: Basic Flutter Widgets (InfoCard, ItemCard, HomeScreen)",
         relative_path="test/grader/task1_basic_widgets_test.dart",
         max_points=20,
     ),
     SuiteSpec(
-        label="Tugas 2: Navigation, LeftDrawer, dan EventDetailScreen",
+        label="Tugas 2: Navigation, LeftDrawer, ensureLoggedIn, dan EventDetailScreen",
         relative_path="test/grader/task2_navigation_drawer_test.dart",
         max_points=20,
     ),

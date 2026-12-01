@@ -4,9 +4,9 @@ import 'package:pacil_event_hub/services/api_client.dart';
 class AuthState extends ChangeNotifier {
   final ApiClient apiClient;
 
-  AuthState({ApiClient? apiClient}) : apiClient = apiClient ?? ApiClient();
+  AuthState(this.apiClient, {String? initialToken, String? initialUsername});
 
-  // TODO: Tugas 4 — Simpan state _token dan _username secara internal.
+  // TODO: Tugas 4 — Simpan state _token dan _username secara internal (termasuk nilai awal jika diberikan).
   String? get token => null;
   String? get username => null;
   bool get isLoggedIn => false;
@@ -17,11 +17,16 @@ class AuthState extends ChangeNotifier {
   }) async {
     // TODO: Tugas 4 — Panggil apiClient.obtainToken(...), simpan token & username,
     // lalu panggil notifyListeners().
-    throw UnimplementedError('TODO: Tugas 4 - Implementasikan AuthState.login.');
+    throw UnimplementedError(
+      'TODO: Tugas 4 - Implementasikan AuthState.login.',
+    );
   }
 
-  void logout() {
-    // TODO: Tugas 4 — Kosongkan token & username lalu panggil notifyListeners().
-    throw UnimplementedError('TODO: Tugas 4 - Implementasikan AuthState.logout.');
+  Future<void> logout() async {
+    // TODO: Tugas 4 — Panggil apiClient.logout(token: currentToken) di dalam try/on ApiException/finally,
+    // lalu kosongkan token & username serta panggil notifyListeners() di blok finally.
+    throw UnimplementedError(
+      'TODO: Tugas 4 - Implementasikan AuthState.logout.',
+    );
   }
 }

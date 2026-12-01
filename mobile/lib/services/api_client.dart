@@ -41,25 +41,28 @@ class ApiClient {
   }) async {
     // TODO: Tugas 4 — Kirim GET /api/v1/events/ dengan query ?search= & ?category= (abaikan jika 'all')
     // serta header Authorization bila token tersedia. Lempar ApiException jika status != 200.
-    throw UnimplementedError('TODO: Tugas 4 - Implementasikan ApiClient.fetchEvents.');
+    throw UnimplementedError(
+      'TODO: Tugas 4 - Implementasikan ApiClient.fetchEvents.',
+    );
   }
 
   Future<CampusEvent> createEvent(
-    Map<String, dynamic> payload, {
+    CampusEvent event, {
     required String token,
   }) async {
-    // TODO: Tugas 4 — Kirim POST /api/v1/events/ dengan Content-Type JSON dan header
-    // Authorization: Token <token>. Kembalikan CampusEvent dari respons 201 Created.
-    throw UnimplementedError('TODO: Tugas 4 - Implementasikan ApiClient.createEvent.');
+    // TODO: Tugas 4 — Kirim POST /api/v1/events/ berisi jsonEncode(event.toJson()) dengan header
+    // Content-Type JSON dan Authorization: Token <token>. Kembalikan CampusEvent pada status 201.
+    throw UnimplementedError(
+      'TODO: Tugas 4 - Implementasikan ApiClient.createEvent.',
+    );
   }
 
-  Future<RsvpResult> toggleRsvp(
-    String eventId, {
-    required String token,
-  }) async {
+  Future<RsvpResult> toggleRsvp(String eventId, {required String token}) async {
     // TODO: Tugas 4 — Kirim POST /api/v1/events/$eventId/rsvp/ dengan header Token
     // dan kembalikan RsvpResult(isRsvped, rsvpCount).
-    throw UnimplementedError('TODO: Tugas 4 - Implementasikan ApiClient.toggleRsvp.');
+    throw UnimplementedError(
+      'TODO: Tugas 4 - Implementasikan ApiClient.toggleRsvp.',
+    );
   }
 
   Future<AuthTokenResult> obtainToken({
@@ -68,6 +71,16 @@ class ApiClient {
   }) async {
     // TODO: Tugas 4 — Kirim POST /api/v1/auth/token/ berisi username & password.
     // Kembalikan AuthTokenResult pada status 200 atau lempar ApiException jika gagal.
-    throw UnimplementedError('TODO: Tugas 4 - Implementasikan ApiClient.obtainToken.');
+    throw UnimplementedError(
+      'TODO: Tugas 4 - Implementasikan ApiClient.obtainToken.',
+    );
+  }
+
+  Future<void> logout({required String token}) async {
+    // TODO: Tugas 4 — Kirim POST /api/v1/auth/logout/ dengan header Authorization: Token <token>
+    // untuk mencabut token sesi aktif di server (204 No Content).
+    throw UnimplementedError(
+      'TODO: Tugas 4 - Implementasikan ApiClient.logout.',
+    );
   }
 }

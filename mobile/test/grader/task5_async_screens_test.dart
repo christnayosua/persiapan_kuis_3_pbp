@@ -16,21 +16,17 @@ void main() {
       'EventListScreen menampilkan indikator loading lalu daftar acara dalam RefreshIndicator',
       (tester) async {
         final completer = Completer<http.Response>();
-        final auth = createMockAuthState(
-          handler: (_) => completer.future,
-        );
+        final deps = createMockDeps(handler: (_) => completer.future);
 
         await tester.pumpWidget(
-          wrapWithApp(const EventListScreen(), authState: auth),
+          wrapWithApp(const EventListScreen(), deps: deps),
         );
 
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
         completer.complete(
           http.Response(
-            jsonEncode([
-              sampleEventJson(title: 'Seminar Arsitektur Cloud'),
-            ]),
+            jsonEncode([sampleEventJson(title: 'Seminar Arsitektur Cloud')]),
             200,
           ),
         );
@@ -50,7 +46,7 @@ void main() {
       'EventListScreen menampilkan tombol Coba Lagi saat gagal lalu memulihkan data',
       (tester) async {
         var attempt = 0;
-        final auth = createMockAuthState(
+        final deps = createMockDeps(
           handler: (_) async {
             attempt++;
             if (attempt == 1) {
@@ -67,7 +63,7 @@ void main() {
         );
 
         await tester.pumpWidget(
-          wrapWithApp(const EventListScreen(), authState: auth),
+          wrapWithApp(const EventListScreen(), deps: deps),
         );
         await tester.pumpAndSettle();
 
@@ -85,7 +81,7 @@ void main() {
       'EventListScreen menangani empty state dan memfilter lewat search_events_field',
       (tester) async {
         final requestedSearches = <String?>[];
-        final auth = createMockAuthState(
+        final deps = createMockDeps(
           handler: (request) async {
             final search = request.url.queryParameters['search'];
             requestedSearches.add(search);
@@ -100,7 +96,7 @@ void main() {
         );
 
         await tester.pumpWidget(
-          wrapWithApp(const EventListScreen(), authState: auth),
+          wrapWithApp(const EventListScreen(), deps: deps),
         );
         await tester.pumpAndSettle();
 
@@ -120,11 +116,11 @@ void main() {
     testWidgets(
       'EventDetailScreen mengarahkan tamu ke LoginScreen saat menekan RSVP',
       (tester) async {
-        final guestAuth = createMockAuthState();
+        final guestDeps = createMockDeps();
         final event = sampleEvent(rsvpCount: 5, isRsvped: false);
 
         await tester.pumpWidget(
-          wrapWithApp(EventDetailScreen(event: event), authState: guestAuth),
+          wrapWithApp(EventDetailScreen(event: event), deps: guestDeps),
         );
 
         final rsvpBtn = find.byKey(const Key('rsvp_button'));
@@ -140,7 +136,7 @@ void main() {
       'EventDetailScreen memproses toggle RSVP saat pengguna sudah login',
       (tester) async {
         final event = sampleEvent(rsvpCount: 5, isRsvped: false);
-        final loggedInAuth = await createLoggedInMockAuthState(
+        final loggedInDeps = await createLoggedInMockDeps(
           token: 'rsvp-token',
           handler: (request) async {
             if (request.method == 'POST' &&
@@ -159,7 +155,7 @@ void main() {
         );
 
         await tester.pumpWidget(
-          wrapWithApp(EventDetailScreen(event: event), authState: loggedInAuth),
+          wrapWithApp(EventDetailScreen(event: event), deps: loggedInDeps),
         );
 
         final rsvpBtn = find.byKey(const Key('rsvp_button'));
@@ -169,6 +165,38 @@ void main() {
 
         expect(find.text('6 / 80 peserta'), findsOneWidget);
         expect(find.text('Batalkan RSVP'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'EventDetailScreen membersihkan sesi dan membuka LoginScreen saat RSVP menerima 401',
+      (tester) async {
+        final event = sampleEvent(rsvpCount: 5, isRsvped: false);
+        final loggedInDeps = await createLoggedInMockDeps(
+          token: 'expired-rsvp-token',
+          handler: (request) async {
+            if (request.method == 'POST' &&
+                request.url.path.endsWith('/rsvp/')) {
+              return http.Response(
+                jsonEncode({'detail': 'Invalid token.'}),
+                401,
+              );
+            }
+            return http.Response('[]', 200);
+          },
+        );
+
+        await tester.pumpWidget(
+          wrapWithApp(EventDetailScreen(event: event), deps: loggedInDeps),
+        );
+
+        final rsvpBtn = find.byKey(const Key('rsvp_button'));
+        await tester.ensureVisible(rsvpBtn);
+        await tester.tap(rsvpBtn);
+        await tester.pumpAndSettle();
+
+        expect(loggedInDeps.authState.isLoggedIn, isFalse);
+        expect(find.byType(LoginScreen), findsOneWidget);
       },
     );
   });

@@ -164,3 +164,12 @@ def current_user(request: Request) -> Response:
         },
         status=status.HTTP_200_OK,
     )
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def api_logout(request: Request) -> Response:
+    """Mencabut DRF auth token milik pengguna yang sedang terautentikasi."""
+    if request.auth is not None:
+        request.auth.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)

@@ -8,7 +8,7 @@ class EventListScreen extends StatefulWidget {
 }
 
 class _EventListScreenState extends State<EventListScreen> {
-  // TODO: Tugas 5 — Inisialisasi Future<List<CampusEvent>> di initState(),
+  // TODO: Tugas 5 — Inisialisasi Future<List<CampusEvent>> di initState() via context.read<ApiClient>(),
   // tambahkan pencarian Key('search_events_field'), filter kategori ChoiceChip,
   // FutureBuilder + RefreshIndicator + Retry Key('retry_button'), serta FAB Key('fab_add_event').
 

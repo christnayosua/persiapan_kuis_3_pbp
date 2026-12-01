@@ -119,6 +119,6 @@ class Command(BaseCommand):
             self.style.SUCCESS(
                 f"Seed selesai: {created_count} acara baru dibuat, "
                 f"total {CampusEvent.objects.count()} acara tersedia. "
-                "Akun demo: burhan / pbp2026! dan asdos / asdos2026!"
+                "Akun demo: burhan / pbp2026!"
             )
         )
